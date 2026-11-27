@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reviewer Voice Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a qualitative researcher's coding desk; precise, calm, evidence on the page.
+   IDEA: the coder's annotated transcript, three highlighter colours, one per reviewing orientation.
+   PICTURE: the composition strip of voices, large, then every review marked up with its cues.
+   COLOUR and TYPE: white paper, near-black ink; coral, steel-teal and ochre highlighters. Newsreader titles, IBM Plex Sans text.
+   LAYOUT: input left, composition right; three voice columns; coded reviews; codebook in a fold. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121416);--panel:light-dark(#f6f6f4,#1b1e21);--ink:light-dark(#16181b,#e8eaec);--mut:light-dark(#5d636a,#9aa1a8);--line:light-dark(#e2e2de,#2c3034);
+--c:light-dark(#c9503a,#ee8a73);--s:light-dark(#2a6d8c,#72b6d6);--p:light-dark(#a8780c,#e5b545);--m:light-dark(#7b7f86,#8d939a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px)}h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:14px}h3{font-size:22px}
+.sub{color:var(--mut);max-width:70ch;margin:8px 0 0}
+a{color:inherit}
+.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,44px);margin-top:26px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+label{font-size:14px;font-weight:500;display:block;margin:0 0 6px}
+input[type=text],textarea,select{width:100%;font:16px/1.45 inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+textarea{min-height:230px;resize:vertical;font-size:14px}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.btn{font:500 15px/1 inherit;font-family:inherit;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,.btn:focus-within{outline:3px solid var(--s);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.strip{display:flex;height:clamp(64px,9vw,96px);border-radius:8px;overflow:hidden;margin:6px 0 18px;background:var(--line)}
+.strip div{transition:width .5s ease}.strip .c{background:var(--c)}.strip .s{background:var(--s)}.strip .p{background:var(--p)}.strip .m{background:repeating-linear-gradient(135deg,var(--m) 0 6px,transparent 6px 12px)}
+@media(prefers-reduced-motion:reduce){.strip div{transition:none}}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.fig1 b{display:block;font:600 clamp(34px,5vw,56px)/1 Newsreader,serif}
+.fig1 span{font-size:14px;color:var(--mut)}.fig1 i{font-style:normal;font-weight:600}
+.dot{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:0}
+.k-c{color:var(--c)}.k-s{color:var(--s)}.k-p{color:var(--p)}.k-m{color:var(--m)}
+.bg-c{background:var(--c)}.bg-s{background:var(--s)}.bg-p{background:var(--p)}.bg-m{background:var(--m)}
+.meta{font-size:13px;color:var(--mut);margin-top:12px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.vcol{border-top:6px solid;padding-top:14px}
+.vcol dl{margin:10px 0 0;font-size:15px}.vcol dt{font-size:13px;color:var(--mut);margin-top:12px}.vcol dd{margin:2px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.chip{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.ai{border-left:3px solid;padding-left:10px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.rev{border:1px solid var(--line);border-left:6px solid var(--m);border-radius:8px;padding:14px 16px;margin-bottom:12px}
+.rev header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;justify-content:space-between}
+.rev h3{font-size:19px}.badge{font-size:13px;font-weight:600;color:#fff;border-radius:5px;padding:3px 8px;white-space:nowrap}
+.mini{display:flex;height:6px;border-radius:3px;overflow:hidden;width:120px;background:var(--line)}
+.rev p{margin:8px 0;max-width:80ch}
+mark{color:inherit;border-radius:3px;padding:0 2px}
+mark.c{background:color-mix(in srgb,var(--c) 26%,transparent)}mark.s{background:color-mix(in srgb,var(--s) 26%,transparent)}mark.p{background:color-mix(in srgb,var(--p) 30%,transparent)}
+.cues{font-size:13px;color:var(--mut)}
+.why{font-size:14px;margin-top:6px}
+details{border-top:1px solid var(--line);padding-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}th{font-weight:600}
+.scroll{overflow-x:auto}
+.status{font-size:14px;color:var(--mut);min-height:22px}
+.empty{color:var(--mut);padding:24px 0}
+.plan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:18px}
+.pcard{border:1px solid var(--line);border-radius:10px;padding:18px;background:var(--bg)}
+.pcard h3{font-size:21px;margin-bottom:4px}.pcard .lead{color:var(--mut);font-size:14px;margin:0 0 10px}
+.pcard ul{margin:6px 0 0;padding-left:1.1em}.pcard li{margin-bottom:8px}
+.pcard h4{font:600 14px/1.3 "IBM Plex Sans",sans-serif;margin:14px 0 4px}
+.q{list-style:none;padding:0!important}.q li{border-left:4px solid;padding:2px 0 2px 10px}
+.snip{font-size:14px}.snip i{font-style:normal;color:var(--mut)}
+.reply{margin-top:10px;border:1px dashed var(--line);border-radius:8px;padding:10px 12px;font-size:15px;white-space:pre-wrap}
+@media(max-width:980px){.plan{grid-template-columns:minmax(0,1fr)}}
+.lnk{all:unset;cursor:pointer;text-decoration:underline;color:inherit}.lnk:focus-visible{outline:2px solid var(--s)}
+textarea.drag{outline:3px dashed var(--s);outline-offset:2px}
+.steps{max-width:80ch;padding-left:1.3em;margin:14px 0}.steps li{margin-bottom:12px}.steps .btn{text-decoration:none;margin:4px 6px 4px 4px;cursor:grab}a.btn.pri{background:var(--s);border-color:var(--s);color:#fff}
+@media(max-width:860px){.top,.cols{grid-template-columns:minmax(0,1fr)}.top>div{order:-1}}
+@media(max-width:600px){.figs{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<section class="band"><div class="wrap">
+<h1>Reviewer voice analyzer</h1>
+<p class="sub">Codes each review of a product by the reviewing orientation its voice expresses: communal sharing, systemic evaluation or competitive punditry. Built on de Kerviler, Demangeot and Dolbec (2025), “Why and How Consumers Perform Online Reviewing Differently,” <i>Journal of Consumer Research</i>, 51(6), 1209–1226.</p>
+<div class="top">
+ <form class="card" id="form">
+  <label for="prod">Product or service</label>
+  <input type="text" id="prod" value="6-cup stovetop espresso maker">
+  <label for="txt" style="margin-top:14px">Reviews</label>
+  <textarea id="txt" spellcheck="false"></textarea>
+  <p class="hint">Separate reviews with a line of <code>---</code> (or blank lines). Optional: start with <code>[4]</code> for the rating and <code>Title:</code> for the title. Or drop or load a CSV or Excel file with a review/text column, plus title and rating if available (<button type="button" class="lnk" id="tpl">get a template</button>). From Amazon: use the <a href="#amazon">collect-reviews bookmark</a>.</p>
+  <div class="row">
+   <button class="pri" type="submit">Analyze cues</button>
+   <label class="btn" style="margin:0">Load file<input type="file" id="csv" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden></label>
+   <button type="button" id="ai">Deep read with Claude</button>
+   <button type="button" id="clr">Clear</button>
+  </div>
+  <p class="status" id="st" role="status"></p>
+  <details id="keybox" hidden><summary>Claude API key (for the deep read)</summary>
+   <label for="key">Anthropic API key</label>
+   <input type="password" id="key" autocomplete="off" placeholder="sk-ant-...">
+   <label style="font-weight:400;display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="keep"> Remember on this device</label>
+   <p class="hint">The cue analysis needs no key. The deep read calls Anthropic’s API from your browser with your own key; usage is billed to your Anthropic account. The key goes only to api.anthropic.com and is never sent to this site. Get one at console.anthropic.com.</p>
+  </details>
+ </form>
+ <div>
+  <h2 id="headline">Voice composition</h2>
+  <div class="strip" id="strip" aria-label="Share of reviews by voice"></div>
+  <div class="figs" id="figs"></div>
+  <p class="meta" id="meta"></p>
+ </div>
+</div>
+</div></section>
+
+<section class="band" id="amazon" style="border-top:1px solid var(--line)"><div class="wrap">
+<h2>Bring in reviews from Amazon</h2>
+<p class="sub">Amazon shows only a few reviews to signed-out visitors and blocks outside tools from reading its pages. This bookmark collects the reviews already on your screen, in your own signed-in browser, and copies them in the format this tool reads.</p>
+<ol class="steps">
+ <li><b>Install once.</b> Drag this button to your bookmarks bar: <a class="btn pri" id="bm" href="#">Collect reviews</a> <button type="button" id="bmc">Copy bookmark code</button><span class="hint" style="display:block">If dragging does not work, copy the code and create a bookmark whose address is that code.</span></li>
+ <li><b>Collect.</b> On Amazon, open the product’s full review list (“See more reviews”) and click the bookmark. Go to the next page and click again; reviews accumulate without duplicates. To cover every rating level, repeat with Amazon’s star filter set to each level.</li>
+ <li><b>Analyze.</b> Click “Copy all” in the panel that appears, then paste here into the Reviews box. The product name and ratings come along, and the analysis runs on paste.</li>
+</ol>
+<p class="status" id="bst" role="status"></p>
+<p class="hint">Works on Amazon’s review markup in any country store. Amazon limits how many review pages it serves, even signed in, and its terms prohibit automated bulk collection, so the bookmark only reads what you open page by page. If Amazon changes its page layout, the bookmark may stop finding reviews.</p>
+</div></section>
+
+<section class="band" id="plan-band"><div class="wrap">
+<div class="row" style="justify-content:space-between;align-items:baseline"><h2>Action plan for marketers</h2><button type="button" id="cpplan">Copy action plan</button></div>
+<p class="sub" style="margin-top:0">Recommendations from the article’s managerial implications, filled in with what this product’s reviews contain.</p>
+<div class="plan" id="plan"></div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+<h2>What each voice tells you about this product</h2>
+<div class="cols" id="cols"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Coded reviews</h2>
+<div class="row" style="justify-content:space-between;margin-bottom:6px">
+ <div class="filters" id="filters"></div>
+ <div class="row"><button type="button" id="exp">Export CSV</button><button type="button" id="cp">Copy CSV</button></div>
+</div>
+<p class="cues" style="margin-top:0">Highlights mark the linguistic cues the scorer counted: <mark class="c">communal</mark> <mark class="s">systemic</mark> <mark class="p">competitive</mark>.</p>
+<div id="list"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<details><summary>Codebook and method</summary>
+<p class="sub">Each reviewing orientation is a cultural model of what reviewing is; it shows up in a review as a distinct reviewer voice (genre, function, focus, linguistic cues). Condensed from Table 2 of the article.</p>
+<div class="scroll"><table class="stack"><thead><tr><th></th><th>Communal sharing</th><th>Systemic evaluation</th><th>Competitive punditry</th></tr></thead><tbody id="codebook"></tbody></table></div>
+<p class="sub"><b>Cue scorer.</b> Counts English cues per 100 words (first person, past tense, emotion, personal context, attributes, hedging, second person, imperatives, expertise markers, superlatives, capitals, fragment syntax, exclamations) and converts them into shares for the three voices. It is fast and transparent, and it is a heuristic: it reads surface wording only and has not been validated against the authors’ coding. A review whose top two shares sit within 8 points is marked “mixed”, echoing the paper’s note that reviewers may blend orientations.</p>
+<p class="sub"><b>Deep read with Claude.</b> Opened in Claude, it runs on your own Claude account and uses your Claude usage; Claude asks you once to allow it. Opened as a standalone file or on another website, it uses an Anthropic API key you enter, billed to that key. Either way it sends the reviews with this codebook to Claude, which codes each one from genre, function and focus as well as wording, works in any language, and writes a product-level synthesis per voice. Treat both outputs as a first pass for a human coder.</p>
+<p class="sub">The three orientations are ideal types identified on TripAdvisor, Amazon, Google and similar mainstream platforms; other platforms or contexts may hold further orientations.</p>
+</details>
+</div></section>
+
+<script>
+{
+const GROUPS=[
+{k:'fp',v:'c',w:1.0,lab:'first person',t:"i me my we us our i'm i've we're we've i'd we'd myself ourselves mine"},
+{k:'past',v:'c',w:0.8,lab:'past-tense narration',t:"was were had did went got came took ordered arrived bought tried asked spent stayed waited decided happened started ended"},
+{k:'emo',v:'c',w:1.2,lab:'experiential / emotional language',t:"love|loved|amazing|bliss|disappointed|disappointing|happy|thrilled|excited|annoyed|frustrated|honestly|wow|oh my|omg|lol|haha|sadly|unfortunately|delighted|heartbroken|joy|ugh|yay|sigh|can't believe|felt|feel|cried|smelled|tasted|letdown"},
+{k:'ctx',v:'c',w:1.5,lab:'personal context',t:"husband wife kids son daughter family friend friends vacation holiday birthday trip weekend partner mom dad mother father christmas anniversary grandmother grandma roommate girlfriend boyfriend cabin camping"},
+{k:'narr',v:'c',w:0.6,lab:'storytelling sequence',t:"then|after that|later|eventually|the next day|so we|once|when we|when i|every morning|now"},
+{k:'attr',v:'s',w:1.2,lab:'product attributes',t:"price value quality size fit battery design build material materials sound screen delivery packaging staff service comfort durability weight instructions assembly cleaning capacity performance noise finish handle gasket lid base seal hinge cost warranty dimensions features body"},
+{k:'bal',v:'s',w:1.0,lab:'balanced / hedged evaluation',t:"however|although|though|overall|slightly|a little|a bit|average|ok|okay|decent|adequate|standard|as expected|as described|as stated|acceptable|reasonable|minor|otherwise|on the other hand|pros|cons"},
+{k:'close',v:'s',w:3,lab:'evaluative close',t:"well done|recommended|good value|does the job|value for money|works as intended|meets expectations|no complaints|fair price|as advertised"},
+{k:'pres',v:'s',w:0.4,lab:'present-tense description',t:"is are comes works holds offers includes fits remains stays matches makes"},
+{k:'sp',v:'p',w:1.4,lab:'second person',t:"you your you're you'll yourself you've"},
+{k:'exh',v:'p',w:2,lab:'exhortation / superlative',t:"must|must-have|must-buy|must-visit|best|ever|absolutely|hands down|game changer|game-changer|hidden gem|trust me|don't miss|the only|perfect for|ideal for|great for|if you're|if you want|if you need|worth every|never again|stay away|do yourself a favor|look no further|five stars|5 stars|bar none|by far|the real deal|thank me later|sweet spot"},
+{k:'exp',v:'p',w:3,lab:'expertise marker',t:"as a|as someone who|i've tried|i have tried|i've owned|i've used|i have used|years of|expert|connoisseur|having tested|compared to|unlike most|veteran|professional|reviewer|i've reviewed|local guide|top contributor|in its category|any espresso lover|in my experience"}
+];
+const IMPER="try go buy get skip avoid don't grab order trust forget save pair use spend choose invest pass".split(' ');
+const CAPS_OK=new Set(['USB','LED','USA','TV','UK','EU','DVD','HDMI','GPS','PC','OK','AC','DC','PVC','BPA','ID','FAQ','CEO']);
+const PH={};
+GROUPS.forEach(g=>{(g.t.includes('|')?g.t.split('|'):g.t.split(' ')).forEach(p=>{PH[p]=g})});
+const rx=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const ALL=new RegExp("(?<![\\w'])("+Object.keys(PH).sort((a,b)=>b.length-a.length).map(rx).join('|')+")(?![\\w'])",'gi');
+const IMP=new RegExp("(^|[.!?:;]\\s+|\\n\\s*)("+IMPER.map(rx).join('|')+")(?![\\w'])",'gi');
+function norm(t){return String(t).replace(/[‘’]/g,"'").replace(/[“”]/g,'"')}
+function analyze(raw){
+  const t=norm(raw);const spans=[];let m;
+  ALL.lastIndex=0;while((m=ALL.exec(t))){const g=PH[m[1].toLowerCase()];spans.push({a:m.index,b:m.index+m[1].length,g})}
+  IMP.lastIndex=0;while((m=IMP.exec(t))){const a=m.index+m[1].length;spans.push({a,b:a+m[2].length,g:{k:'imper',v:'p',w:3,lab:'imperative'}})}
+  const cr=/\b[A-Z]{3,}\b/g;while((m=cr.exec(t))){if(!CAPS_OK.has(m[0]))spans.push({a:m.index,b:m.index+m[0].length,g:{k:'caps',v:'p',w:1.5,lab:'capitalization for emphasis'}})}
+  spans.sort((x,y)=>x.a-y.a||(y.b-y.a)-(x.b-x.a));
+  const kept=[];let end=-1;for(const s of spans){if(s.a>=end){kept.push(s);end=s.b}}
+  const words=(t.match(/[A-Za-z']+/g)||[]).length||1;const per=100/words;
+  const cnt={};kept.forEach(s=>{cnt[s.g.k]=(cnt[s.g.k]||0)+1});
+  const sents=t.split(/[.!?\n]+/).map(s=>s.trim()).filter(Boolean);
+  const frag=sents.filter(s=>s.split(/\s+/).length<=5&&!/\b(i|we|you|my|our)\b/i.test(s)).length/(sents.length||1);
+  const excl=((t.match(/!/g)||[]).length)*per;
+  const r=k=>(cnt[k]||0)*per;
+  const sc={c:0,s:0,p:0};const why={c:{},s:{},p:{}};
+  kept.forEach(s=>{why[s.g.v][s.g.lab]=(why[s.g.v][s.g.lab]||0)+1});
+  [...GROUPS,{k:'imper',v:'p',w:3},{k:'caps',v:'p',w:1.5}].forEach(g=>{sc[g.v]+=r(g.k)*g.w});
+  sc.c+=excl*0.5;sc.p+=excl*0.4;
+  sc.s+=frag*6+Math.max(0,2.5-r('emo')-excl)+((r('fp')+r('sp'))<2?3:0);
+  const fl=Object.fromEntries(Object.entries(sc).map(([k,x])=>[k,Math.max(x,0)+0.5]));
+  const tot=fl.c+fl.s+fl.p;const sh={c:fl.c/tot,s:fl.s/tot,p:fl.p/tot};
+  const ord=Object.keys(sh).sort((a,b)=>sh[b]-sh[a]);
+  const label=sh[ord[0]]-sh[ord[1]]<0.08?'m':ord[0];
+  const attrs=kept.filter(s=>s.g.k==='attr').map(s=>t.slice(s.a,s.b).toLowerCase());
+  return {text:t,spans:kept,share:sh,label,top:ord[0],second:ord[1],why,attrs,words};
+}
+
+function parseBlock(b){
+  let s=b.trim(),rating=null,title='';
+  let m=s.match(/^\[(\d(?:\.\d)?)\]\s*/)||s.match(/^(?:rating|stars?)\s*[:=]\s*(\d(?:\.\d)?)\s*\n?/i)||s.match(/^(\d(?:\.\d)?)\s*(?:★|stars?|\/5)\s*/i);
+  if(m){rating=+m[1];s=s.slice(m[0].length)}
+  m=s.match(/^title\s*:\s*(.+)\n/i);if(m){title=m[1].trim();s=s.slice(m[0].length)}
+  return {rating,title,text:s.trim()};
+}
+function parsePaste(t){
+  let product=null;const pm=t.match(/^\s*Product:\s*(.+)\n(\s*-{3,}\s*\n)?/i);
+  if(pm){product=pm[1].trim();t=t.slice(pm[0].length)}
+  parsePaste.product=product;
+  const parts=/^\s*-{3,}\s*$/m.test(t)?t.split(/^\s*-{3,}\s*$/m):t.split(/\n\s*\n/);
+  return parts.map(parseBlock).filter(r=>r.text.length>3);
+}
+function parseCSV(t){
+  const first=t.split(/\r?\n/)[0]||'';const D=[',',';','\t'].sort((x,y)=>first.split(y).length-first.split(x).length)[0];
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(q){if(ch=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=ch}
+    else if(ch=='"')q=true;else if(ch==D){row.push(f);f=''}
+    else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&t[i+1]=='\n')i++;row.push(f);rows.push(row);row=[];f=''}
+    else f+=ch}
+  if(f||row.length){row.push(f);rows.push(row)}
+  if(!rows.length)return[];
+  const h=rows[0].map(x=>x.trim().toLowerCase());
+  const find=a=>{for(const k of a){const i=h.findIndex(x=>x===k);if(i>=0)return i}return h.findIndex(x=>a.some(k=>x.includes(k)))};
+  let ti=(()=>{const c=['review_text','review text','review body','body','text','content','comment','review'];for(const k of c){const i=h.findIndex(x=>x===k);if(i>=0)return i}for(const k of c){const i=h.findIndex(x=>x.includes(k)&&!/title|headline|date|id$|rating|star/.test(x));if(i>=0)return i}return -1})();const hi=find(['title','headline','summary']);const ri=find(['rating','stars','score']);
+  if(ti<0)ti=0;
+  return rows.slice(1).map(r=>({text:(r[ti]||'').trim(),title:hi>=0?(r[hi]||'').trim():'',rating:ri>=0&&r[ri]!==undefined&&r[ri]!==''&&!isNaN(parseFloat(r[ri]))?parseFloat(r[ri]):null})).filter(r=>r.text.length>3);
+}
+
+const SAMPLE=`[5] Title: Saved our Sunday mornings!!
+We bought this after our old one cracked during a camping trip. The first morning my husband made coffee with it, the whole kitchen smelled like my grandmother's house in Naples. I almost cried, honestly! The handle got a bit hot and I burned my finger once (my fault, I grabbed it too fast). Now the kids fight over who gets to unscrew it. Love it.
+---
+[2] Title: What a letdown...
+I was so excited when it arrived. I washed it, filled it, put it on the stove and waited. Then coffee started spitting everywhere!! I tried again the next day with a finer grind and the same thing happened. I felt so frustrated because I had bought it for my dad's birthday and ended up keeping it myself. Sadly it now sits in the cupboard.
+---
+[4] Title: Solid, as described
+Good build quality. Aluminium body, sturdy handle. Makes 6 small cups, as stated. Gasket fits well, no leaks after three weeks of daily use. Base slightly narrow for large burners. Cleaning is easy, no dishwasher. Fair price. Recommended.
+---
+[3] Title: Average
+Coffee is strong and hot. Capacity matches the description. However, the lid hinge is loose and the finish on the base wears quickly. Instructions are minimal. Delivery on time, packaging adequate. Overall acceptable for the price.
+---
+[5] Title: The ONLY moka pot you need
+As someone who has tried more than a dozen stovetop brewers, I can tell you this one hits the sweet spot. Skip the pricey steel models: this delivers the same body for half the cost. Use a medium-fine grind, NEVER tamp, and pull it off the heat the second it starts to gurgle. Perfect for students and anyone with a small kitchen. Trust me, buy it and thank me later.
+---
+[1] Title: Stay away unless you like metallic coffee
+I've reviewed over 200 kitchen items and this is one of the weakest brewers in its category. The aluminium imparts a metallic note that any espresso lover will notice instantly. If you want a real moka experience, spend ten dollars more on a steel model. Don't waste your money on this one.
+---
+[4] We use it every morning before work. Heats up in about five minutes on gas. The coffee is strong, the handle stays cool, the seal holds. I wish it came with a spare gasket. My partner prefers it to our old pod machine.
+---
+[4] Works as intended. Easy to clean. Good value for money.
+---
+[5] Bought it for our trip to the cabin and it was the best part of the week! Every morning we sat on the porch with a cup while the fog lifted off the lake. Little ritual we'll keep.`;
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const V={
+ c:{name:'Communal sharing',short:'Communal',genre:'Personal account',read:'The emotional and experiential side of using the product: the moments, settings and feelings behind satisfaction or disappointment. Useful for campaigns and customer-experience design.',reply:'Reply personally and empathize with the experience. Thank them for sharing, apologize sincerely when warranted, and acknowledge the value of their story for other buyers.'},
+ s:{name:'Systemic evaluation',short:'Systemic',genre:'Evaluative report',read:'Attribute-level strengths and weaknesses, and the range of attributes buyers check. Use it to rank fixes and product improvements.',reply:'Write a reply that addresses all reviewers at once. Answer the specific issue with objective evidence and outline the steps planned to fix its cause.'},
+ p:{name:'Competitive punditry',short:'Competitive',genre:'Authoritative guide',read:'How the product ranks within its category, which segments it suits, emerging trends and unmet expectations. Also flags reviewers with an audience.',reply:'Recognize their expertise. Consider early-access or co-creation offers, and move disputes offline, since these reviewers may use their audience for leverage.'},
+ m:{name:'Mixed',short:'Mixed'}};
+const CB=[['Guiding metaphor','Consumer collective','System','Attention economy'],['Driving values','Kinship and solidarity','Objectivity and fairness','Competition and merit'],['Reviewer identity','Ordinary consumer','Fair evaluator','Authoritative expert'],['Pool of reviews seen as','Commons','Self-correcting machine','Marketplace of content'],['Impetus to review','Unusual experience','Duty toward the system','Influence and recognition'],['Genre','Personal account','Evaluative report','Authoritative guide'],['Function','Narrative','Expository','Instructive'],['Focus','The reviewer','Product and service features','The reader as future consumer'],['Text form','Step-by-step account','Descriptions, lists, arguments about attributes','Categorizations, selective details, exhortations'],['Linguistic cues','Past tense, first person, actions, vivid experiential language, spontaneous tone','Present tense, third person, sparse syntax, matter-of-fact, even tone, little emotion','Strategic tenses and persons, imperatives, capitals, impressionistic language, assertive tone']];
+$('#codebook').innerHTML=CB.map(r=>'<tr><th>'+r[0]+'</th><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td></tr>').join('');
+let R=[],AI=null,SYN=null,filter='all',sample=null,DR={},PLAN='';
+const lab=r=>AI&&AI[r.i]?AI[r.i].label:r.a.label;
+const st=t=>{$('#st').textContent=t};
+function store(){try{localStorage.setItem('rva',JSON.stringify({p:$('#prod').value,t:$('#txt').value}))}catch(e){}}
+function run(list){
+ R=list.slice(0,300).map((r,i)=>({...r,i,a:analyze((r.title?r.title+'. ':'')+r.text)}));AI=null;SYN=null;DR={};
+ if(list.length>300)st('Analyzed the first 300 reviews.');else st(R.length?R.length+' reviews coded by cues.':'No reviews found.');
+ render();
+}
+function hl(r){
+ const t=r.a.text,off=r.title?norm(r.title).length+2:0;let o='',p=off;
+ r.a.spans.filter(s=>s.a>=off).forEach(s=>{o+=esc(t.slice(p,s.a))+'<mark class="'+s.g.v+'" title="'+esc(s.g.lab)+'">'+esc(t.slice(s.a,s.b))+'</mark>';p=s.b});
+ return o+esc(t.slice(p));
+}
+function render(){
+ const n=R.length,cnt={c:0,s:0,p:0,m:0};R.forEach(r=>cnt[lab(r)]++);
+ $('#strip').innerHTML=n?['c','s','p','m'].map(k=>'<div class="'+k+'" style="width:'+(cnt[k]/n*100)+'%" title="'+V[k].name+': '+cnt[k]+'"></div>').join(''):'';
+ $('#figs').innerHTML=['c','s','p'].map(k=>'<div class="fig1"><b class="k-'+k+'">'+(n?Math.round(cnt[k]/n*100):0)+'%</b><span><span class="dot bg-'+k+'"></span> <i>'+V[k].name+'</i><br>'+V[k].genre+' · '+cnt[k]+' review'+(cnt[k]==1?'':'s')+'</span></div>').join('');
+ const prod=$('#prod').value.trim()||'this product';
+ const o=['c','s','p'].sort((a,b)=>cnt[b]-cnt[a]),top=o[0];
+ $('#headline').textContent=!n?'Voice composition':cnt[o[0]]===cnt[o[1]]?prod+': '+V[o[0]].short.toLowerCase()+' and '+V[o[1]].short.toLowerCase()+' voices tie':prod+': '+V[top].short.toLowerCase()+' voices lead';
+ $('#meta').textContent=n?n+' reviews · '+cnt.m+' mixed (striped) · labels from '+(AI?'Claude’s deep read':'the cue scorer')+(sample?' · sample reviews, invented for illustration':''):'';
+ $('#cols').innerHTML=['c','s','p'].map(k=>{
+  const g=R.filter(r=>lab(r)===k),rt=g.filter(r=>r.rating!=null);
+  const avg=rt.length?(rt.reduce((x,r)=>x+r.rating,0)/rt.length).toFixed(1):'—';
+  const f={};g.forEach(r=>new Set(r.a.attrs).forEach(a=>f[a]=(f[a]||0)+1));
+  const at=Object.entries(f).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  return '<div class="vcol" style="border-color:var(--'+k+')"><h3>'+V[k].name+'</h3><dl><dt>Reviews</dt><dd>'+g.length+' · mean rating '+avg+'</dd>'+
+  (SYN&&SYN[k]?'<dt>Claude’s synthesis</dt><dd class="ai" style="border-color:var(--'+k+')">'+esc(SYN[k])+'</dd>':'')+
+  '<dt>Attributes mentioned</dt><dd class="chips">'+(at.length?at.map(([a,c])=>'<span class="chip">'+esc(a)+' '+c+'</span>').join(''):'<span class="cues">none detected</span>')+'</dd>'+
+  '<dt>Read these reviews for</dt><dd>'+V[k].read+'</dd><dt>How to respond</dt><dd>'+V[k].reply+'</dd></dl></div>'}).join('')+
+  (SYN&&SYN.overall?'<p class="sub" style="grid-column:1/-1"><b>Balance of voices.</b> '+esc(SYN.overall)+'</p>':'');
+ $('#filters').innerHTML=[['all','All',n],...['c','s','p','m'].map(k=>[k,V[k].short,cnt[k]])].map(([k,t,c])=>'<button type="button" data-f="'+k+'" aria-pressed="'+(filter===k)+'">'+t+' '+c+'</button>').join('');
+ const show=R.filter(r=>filter==='all'||lab(r)===filter);
+ $('#list').innerHTML=show.length?show.map(r=>{
+  const L=lab(r),sh=r.a.share,ai=AI&&AI[r.i];
+  const why=Object.entries(r.a.why[r.a.top]).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([w,c])=>w+' ×'+c).join(', ');
+  return '<article class="rev" id="rev-'+(r.i+1)+'" style="border-left-color:var(--'+L+')"><header><h3>#'+(r.i+1)+(r.title?' · '+esc(r.title):'')+'</h3><div class="row">'+(r.rating!=null?'<span class="cues">'+esc(r.rating)+'/5</span>':'')+
+  '<span class="mini" title="Cue shares: communal '+Math.round(sh.c*100)+'%, systemic '+Math.round(sh.s*100)+'%, competitive '+Math.round(sh.p*100)+'%"><span class="bg-c" style="width:'+sh.c*100+'%"></span><span class="bg-s" style="width:'+sh.s*100+'%"></span><span class="bg-p" style="width:'+sh.p*100+'%"></span></span>'+
+  '<span class="badge bg-'+L+'">'+V[L].short+(ai&&ai.sec&&ai.sec!=='none'&&V[ai.sec]?' + '+V[ai.sec].short.toLowerCase():'')+'</span></div></header>'+
+  '<p>'+hl(r)+'</p><div class="cues">Cue scorer: '+V[r.a.label].short.toLowerCase()+' (C '+Math.round(sh.c*100)+' · S '+Math.round(sh.s*100)+' · P '+Math.round(sh.p*100)+')'+(why?' · strongest cues: '+esc(why):'')+'</div>'+
+  (ai?'<div class="why"><b>Claude:</b> '+esc(ai.why||'')+(ai.conf!=null?' <span class="cues">(confidence '+Math.round(ai.conf*100)+'%)</span>':'')+(ai.cues&&ai.cues.length?'<div class="cues">Cues: '+ai.cues.map(c=>'“'+esc(c)+'”').join(' · ')+'</div>':'')+'</div>':'')+
+  '<div class="row" style="margin-top:10px"><button type="button" data-draft="'+r.i+'">'+(DR[r.i]?'Redraft reply':'Draft reply')+'</button></div>'+(DR[r.i]?'<div class="reply">'+esc(DR[r.i])+'<div class="row" style="margin-top:8px"><button type="button" data-cpr="'+r.i+'">Copy reply</button></div></div>':'')+'</article>'}).join(''):'<p class="empty">No reviews in this group.</p>';
+ plan();
+}
+const REPLY={
+ c:['Write as a person, in a warm and personal tone.','Name the moment they described and show you understand how it felt.','Thank them for sharing; apologize sincerely when something went wrong.','Say that their account helps other buyers.'],
+ s:['Write for every reader of the page, in an even, factual tone.','Answer the specific attribute they raised with facts or data.','Outline the steps planned to fix the cause.','Keep it short and concrete.'],
+ p:['Recognize their expertise and the specifics they raised.','Invite them to test new versions or join a feedback panel.','If they are unhappy, move the conversation to a private channel quickly.']};
+const ELICIT={
+ c:['Let reviewers create profiles with a photo and a short bio, and choose who sees their reviews.','Add comments and likes under reviews so customers can talk to each other (Letterboxd works this way).','Invite reviews after memorable moments (first use, a gift, a trip).'],
+ s:['Ask for a rating after every purchase, every time (as Uber does).','Use structured prompts with set criteria, such as fit, durability and value, and show averages per criterion (as Shein does with fit).','Keep reviewers anonymous so the collective tally stands out.'],
+ p:['Rank reviewers in tiers by activity and impact, with badges on their profiles (as Influenster does).','Send top reviewers products to review early (as Amazon Vine does).','Coach reviewers on writing reviews that get noticed, and make sharing easy.']};
+const OFFER={c:'first-hand stories of what using it feels like',s:'feature-by-feature evaluations',p:'expert comparisons and buying tips'};
+const NEGW=/\b(disappointed|disappointing|letdown|broke|broken|leak\w*|waste|return(ed)?|worst|avoid|terrible|poor|awful|useless|refund|stopped working|stay away|never again|cheap|flimsy|defective)\b/i;
+const POSW=/\b(good|great|well|easy|sturdy|solid|excellent|nice|strong|fair|perfect|love[sd]?|cool|reliable|recommended|quality|works)\b/i;
+const NEGS=/\b(not|no|never|loose|narrow|minimal|wears?|poor|broke|leaks?|hot|cheap|flimsy|slow|small|difficult|hard to|too|lacks?|missing|however|but|only|weak|metallic|spitting|burn(ed|t)?)\b/i;
+const neg=r=>r.rating!=null?r.rating<=2:NEGW.test(r.text);
+const sents=t=>norm(t).split(/(?<=[.!?])\s+|\n+/).map(s=>s.trim()).filter(s=>s.length>8);
+const cut=(s,n=150)=>s.length>n?s.slice(0,n-1)+'…':s;
+const voiceOf=r=>lab(r)==='m'?r.a.top:lab(r);
+function plan(){
+ const n=R.length;if(!n){$('#plan').innerHTML='<p class="empty">Add reviews to get an action plan.</p>';PLAN='';return}
+ const g=k=>R.filter(r=>lab(r)===k),cnt={c:g('c').length,s:g('s').length,p:g('p').length};
+ const prod=$('#prod').value.trim()||'this product';const T=[];
+ // 1 respond
+ const crit=R.filter(neg),q=crit.slice().sort((a,b)=>(a.rating??0)-(b.rating??0)).slice(0,6);
+ let r1='<div class="pcard"><h3>1. Respond to reviews</h3><p class="lead">Match each reply to the reviewer’s voice.</p>';
+ r1+=q.length?'<h4>Reply first ('+crit.length+' critical)</h4><ul class="q">'+q.map(r=>{const L=voiceOf(r);return '<li style="border-color:var(--'+L+')"><a href="#rev-'+(r.i+1)+'">#'+(r.i+1)+'</a> <span class="cues">'+V[L].short+(r.rating!=null?' · '+esc(r.rating)+'/5':'')+'</span><br><span class="snip">'+esc(cut(r.title||r.text,90))+'</span></li>'}).join('')+'</ul>':'<h4>No critical reviews detected</h4>';
+ r1+=['c','s','p'].filter(k=>cnt[k]).map(k=>'<h4 class="k-'+k+'">'+V[k].name+' reviewers ('+cnt[k]+')</h4><ul>'+REPLY[k].map(x=>'<li>'+x+'</li>').join('')+'</ul>').join('')+'<p class="cues">Use “Draft reply” on any review below for a draft in the right register.</p></div>';
+ T.push('1. RESPOND TO REVIEWS','Reply first: '+(q.map(r=>'#'+(r.i+1)+' ('+V[voiceOf(r)].short+(r.rating!=null?', '+r.rating+'/5':'')+')').join(', ')||'none'),...['c','s','p'].filter(k=>cnt[k]).map(k=>V[k].name+': '+REPLY[k].join(' ')));
+ // 2 product
+ const sys=cnt.s?g('s'):R,att={};
+ sys.forEach(r=>sents(r.text).forEach(s=>{const a=[...new Set(analyze(s).attrs)];if(!a.length)return;const s2=s.replace(/\b(no|never|without|zero) (leaks?|leaking|complaints?|issues?|problems?|defects?)\b/gi,'');const bad=NEGW.test(s2)||/\b(but|however|although|though)\b/i.test(s)||(NEGS.test(s2)&&!POSW.test(s2));a.forEach(x=>{att[x]=att[x]||{p:0,n:0,s:[]};if(bad){att[x].n++;if(!att[x].s.length)att[x].s.push(s)}else if(POSW.test(s))att[x].p++})}));
+ const fault=Object.entries(att).filter(([,v])=>v.n).sort((a,b)=>b[1].n-a[1].n).slice(0,5),praise=Object.entries(att).filter(([,v])=>v.p).sort((a,b)=>b[1].p-a[1].p).slice(0,5);
+ const moments=g('c').flatMap(r=>sents(r.text).map(s=>{const w=analyze(s).why.c;return [s,(w['experiential / emotional language']||0)+(w['personal context']||0)]})).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);
+ const SEG=/\b((?:perfect|ideal|great|best|good) for [^.,;:!?]{3,45}|if you(?:'re| are| want| need| like)? [^.,;:!?]{3,50})/gi,CMP=/\b((?:compared to|instead of|unlike|skip the|better than|worse than|more than|less than|half the)[^.,;:!?]{3,50})/gi;
+ const pp=cnt.p?g('p'):R,segs=[...new Set(pp.flatMap(r=>[...norm(r.text).matchAll(SEG)].map(m=>m[1])))].slice(0,4),cmps=[...new Set(pp.flatMap(r=>[...norm(r.text).matchAll(CMP)].map(m=>m[1])))].slice(0,4);
+ let r2='<div class="pcard"><h3>2. Improve the product and its story</h3><p class="lead">Each voice informs a different decision.</p>';
+ const seen=new Set();fault.forEach(([,v])=>{if(v.s[0]&&seen.has(v.s[0]))v.s=[];else if(v.s[0])seen.add(v.s[0])});
+ r2+='<h4 class="k-s">Fix list, from '+(cnt.s?'systemic':'all')+' reviews</h4>'+(fault.length?'<ul>'+fault.map(([a,v])=>'<li><b>'+esc(a)+'</b> faulted '+v.n+'×'+(v.s[0]?'<br><span class="snip"><i>“'+esc(cut(v.s[0],120))+'”</i></span>':'')+'</li>').join('')+'</ul>':'<p class="snip">No attribute complaints detected.</p>')+(praise.length?'<p class="snip">Praised: '+praise.map(([a,v])=>esc(a)+' '+v.p+'×').join(', ')+'. Keep these when changing the product.</p>':'');
+ r2+='<h4 class="k-c">Moments for campaigns and customer experience</h4>'+(moments.length?'<ul>'+moments.map(s=>'<li class="snip"><i>“'+esc(cut(s))+'”</i></li>').join('')+'</ul>':'<p class="snip">No communal reviews to draw on.</p>');
+ r2+='<h4 class="k-p">Positioning signals'+(cnt.p?'':' (from all reviews)')+'</h4>'+(segs.length||cmps.length?'<ul>'+segs.map(s=>'<li class="snip">Recommended for: <i>“'+esc(s)+'”</i></li>').join('')+cmps.map(s=>'<li class="snip">Compared: <i>“'+esc(s)+'”</i></li>').join('')+'</ul>':'<p class="snip">No segment or comparison statements found.</p>')+(cnt.p?'<p class="cues">Competitive reviewers seek recognition; they are candidates for early-access or influencer programs.</p>':'')+'</div>';
+ T.push('','2. IMPROVE THE PRODUCT AND ITS STORY','Fix list: '+(fault.map(([a,v])=>a+' ('+v.n+')').join(', ')||'none detected'),'Praised: '+(praise.map(([a,v])=>a+' ('+v.p+')').join(', ')||'none detected'),'Moments: '+(moments.map(s=>'"'+cut(s)+'"').join(' ')||'none'),'Positioning: '+([...segs,...cmps].map(s=>'"'+s+'"').join('; ')||'none'));
+ // 3 pool
+ const sh=k=>cnt[k]/n,dom=['c','s','p'].find(k=>sh(k)>.55),miss=n>=5?['c','s','p'].filter(k=>sh(k)<.15):[];
+ const diag=n<5?'Too few reviews to read the mix; collect a few dozen.':dom?Math.round(sh(dom)*100)+'% of reviews use the '+V[dom].short.toLowerCase()+' voice. Shoppers looking for '+['c','s','p'].filter(k=>k!==dom).map(k=>OFFER[k]).join(' or ')+' find little here.':miss.length?'The mix is thin on '+miss.map(k=>V[k].short.toLowerCase()).join(' and ')+' voices.':'All three voices are present in workable proportions.';
+ const tgt=n<5?[]:[...new Set([...miss,...(dom?['c','s','p'].filter(k=>k!==dom&&sh(k)<.3):[])])];
+ let r3='<div class="pcard"><h3>3. Shape your review pool</h3><p class="lead">For brands that run their own review pages or choose which reviews to feature.</p><p>'+diag+'</p>';
+ r3+=tgt.map(k=>'<h4 class="k-'+k+'">To draw more '+V[k].short.toLowerCase()+' reviews</h4><ul>'+ELICIT[k].map(x=>'<li>'+x+'</li>').join('')+'</ul>').join('');
+ r3+='<h4>On the product page</h4><ul><li>Show a balanced selection of the three voices for each product, since readers differ in what they find helpful.</li><li>Let readers filter reviews by voice.</li><li>Expect helpfulness votes to favor different reviews for different readers.</li></ul></div>';
+ T.push('','3. SHAPE YOUR REVIEW POOL',diag,...tgt.map(k=>'To draw more '+V[k].short.toLowerCase()+' reviews: '+ELICIT[k].join(' ')),'On the product page: show a balanced selection of the three voices; let readers filter by voice.');
+ $('#plan').innerHTML=r1+r2+r3;
+ PLAN='Action plan: '+prod+' ('+n+' reviews; communal '+cnt.c+', systemic '+cnt.s+', competitive '+cnt.p+')\nBased on de Kerviler, Demangeot & Dolbec (2025), Journal of Consumer Research.\n\n'+T.join('\n');
+}
+$('#cpplan').addEventListener('click',()=>{navigator.clipboard.writeText(PLAN).then(()=>st('Action plan copied.'),()=>st('Copy was blocked by the browser.'))});
+$('#list').addEventListener('click',async e=>{
+ const c=e.target.closest('[data-cpr]');if(c){navigator.clipboard.writeText(DR[+c.dataset.cpr]||'').then(()=>{c.textContent='Copied'},()=>{});return}
+ const b=e.target.closest('[data-draft]');if(!b)return;const r=R[+b.dataset.draft];const L=voiceOf(r);
+ if(!sam&&!key()){DR[r.i]='Reply guide for a '+V[L].short.toLowerCase()+' reviewer:\n• '+REPLY[L].join('\n• ')+(!$('#keybox').hidden?'\n\nAdd an API key under “Claude API key” to get a drafted reply.':'');render();return}
+ b.disabled=true;b.textContent='Drafting…';
+ try{const o=await ask('You write a brand\'s public reply to an online review, using the reviewing-orientation framework of de Kerviler, Demangeot & Dolbec (2025, Journal of Consumer Research). This reviewer writes in the '+V[L].name+' voice. Reply guidance for this voice: '+REPLY[L].join(' ')+'\nProduct: '+($('#prod').value.trim()||'the product')+'\nReview'+(r.rating!=null?' (rating '+r.rating+'/5)':'')+':\n<<<\n'+(r.title?r.title+'. ':'')+r.text.slice(0,2500)+'\n>>>\nWrite a reply of 40 to 90 words in the language of the review, signed "The team". Never invent facts, offers or fixes: where one is needed, put a placeholder in square brackets, such as [describe the fix]. Return only JSON: {"reply":"..."}');
+  DR[r.i]=String(o&&o.reply||'').trim()||'No reply returned; try again.';render()}
+ catch(err){b.disabled=false;b.textContent='Draft reply';st(err&&err.code==='rate_limited'?'Claude is busy; try again in a minute.':err&&(err.code===401||err.code===403)?'The API key was rejected.':'Could not draft the reply.')}
+});
+$('#filters').addEventListener('click',e=>{const b=e.target.closest('button');if(b){filter=b.dataset.f;render()}});
+function go(){sample=$('#txt').value===SAMPLE;const l=parsePaste($('#txt').value);if(parsePaste.product)$('#prod').value=parsePaste.product.slice(0,160);store();run(l)}
+$('#form').addEventListener('submit',e=>{e.preventDefault();go()});
+$('#txt').addEventListener('paste',()=>setTimeout(go,0));
+const bst=t=>{$('#bst').textContent=t};
+const BM="(()=>{const K='rvaReviews';let st;try{st=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){st={}}\nst.items=st.items||{};\nconst q=(e,s)=>e.querySelector(s),tx=e=>e?e.innerText.replace(/[ \\t]+\\n/g,'\\n').trim():'';\nlet els=[...document.querySelectorAll('[data-hook=\"review\"]')];\nif(!els.length)els=[...document.querySelectorAll('[id^=\"customer_review\"]')];\nconst pt=q(document,'#productTitle')||q(document,'[data-hook=\"product-link\"]');if(pt)st.product=tx(pt);\nlet nw=0;\nels.forEach(el=>{let body=tx(q(el,'[data-hook=\"review-body\"]')).replace(/\\n?(Read more|Lire la suite|Weiterlesen)$/i,'').trim();if(!body)return;\n const id=el.id||body.slice(0,80);if(st.items[id])return;\n const rs=q(el,'[data-hook=\"review-star-rating\"],[data-hook=\"cmps-review-star-rating\"],.review-rating');\n const rating=rs?parseFloat(tx(rs).replace(',','.')):null;\n const tt=q(el,'[data-hook=\"review-title\"]');let title='';\n if(tt){const sp=[...tt.querySelectorAll('span')].filter(s=>!s.closest('.a-icon-alt')&&!s.classList.contains('a-icon-alt')&&tx(s));title=tx(sp.length?sp[sp.length-1]:tt)}\n st.items[id]={rating:isNaN(rating)?null:rating,title,body};nw++});\ntry{localStorage.setItem(K,JSON.stringify(st))}catch(e){}\nconst all=Object.values(st.items);\nconst out=(st.product?'Product: '+st.product+'\\n---\\n':'')+all.map(r=>(r.rating!=null?'['+r.rating+'] ':'')+(r.title?'Title: '+r.title+'\\n':'')+r.body).join('\\n---\\n');\nlet p=document.getElementById('rva-p');if(p)p.remove();\np=document.createElement('div');p.id='rva-p';\np.style.cssText='position:fixed;z-index:2147483647;top:16px;right:16px;background:#fff;color:#111;border:2px solid #2a6d8c;border-radius:10px;padding:14px 16px;font:14px/1.45 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25);width:300px';\nconst h=document.createElement('b');h.textContent='Reviewer voice analyzer';\nconst m=document.createElement('div');m.style.margin='6px 0 10px';\nm.textContent=els.length?('Added '+nw+' new review'+(nw==1?'':'s')+' from this page. '+all.length+' collected in total. Open the next page of reviews and click the bookmark again to add more.'):'No reviews found on this page. Open the product\u2019s full review list (\u201cSee more reviews\u201d) and click again.';\nconst b=(t,f,pri)=>{const x=document.createElement('button');x.textContent=t;x.style.cssText='margin:0 6px 0 0;padding:8px 12px;border-radius:6px;cursor:pointer;font:inherit;border:1px solid #2a6d8c;'+(pri?'background:#2a6d8c;color:#fff':'background:#fff;color:#2a6d8c');x.onclick=f;return x};\nconst cp=b('Copy all '+all.length,()=>{const done=()=>{cp.textContent='Copied: paste into the analyzer'};\n const fb=()=>{const t=document.createElement('textarea');t.value=out;document.body.appendChild(t);t.select();try{document.execCommand('copy');done()}catch(e){cp.textContent='Copy blocked'}t.remove()};\n navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(out).then(done,fb):fb()},1);\nconst cl=b('Clear',()=>{try{localStorage.removeItem(K)}catch(e){}p.remove()});\nconst x=b('Close',()=>p.remove());\np.append(h,m,cp,cl,x);if(!all.length)cp.disabled=true;document.body.appendChild(p)})();";
+$('#bm').href='javascript:'+encodeURIComponent(BM);
+$('#bm').addEventListener('click',e=>{e.preventDefault();bst('Drag the “Collect reviews” button to your bookmarks bar; it runs on Amazon, not here.')});
+$('#bmc').addEventListener('click',()=>{navigator.clipboard.writeText('javascript:'+encodeURIComponent(BM)).then(()=>bst('Bookmark code copied. Create a bookmark and paste it as the address.'),()=>bst('Copy was blocked by the browser.'))});
+$('#clr').addEventListener('click',()=>{$('#txt').value='';sample=false;store();run([]);$('#txt').focus()});
+let XL=null;
+const loadXL=()=>XL||(XL=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>ok(window.XLSX);s.onerror=no;document.head.appendChild(s)}));
+async function loadFile(f){
+ try{
+  let l;st('Reading '+f.name+'…');
+  if(/\.xlsx?$/i.test(f.name)){const X=await loadXL();const wb=X.read(await f.arrayBuffer(),{type:'array'});l=parseCSV(X.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]]))}
+  else{const t=await f.text();l=/\.txt$/i.test(f.name)&&!/^[^\n]*(review|text|body|comment)[^\n]*[,;\t]/i.test(t)?parsePaste(t):parseCSV(t)}
+  sample=false;$('#txt').value=l.map(r=>(r.rating!=null?'['+r.rating+'] ':'')+(r.title?'Title: '+r.title+'\n':'')+r.text).join('\n---\n');store();run(l);
+  if(!l.length)st('No reviews found in '+f.name+'. It needs a column named review, text, body or comment.');
+ }catch(e){st('Could not read '+f.name+'.')}
+}
+$('#csv').addEventListener('change',e=>{const f=e.target.files[0];if(f)loadFile(f);e.target.value=''});
+const T=$('#txt');
+T.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();T.classList.add('drag')}});
+T.addEventListener('dragleave',()=>T.classList.remove('drag'));
+T.addEventListener('drop',e=>{T.classList.remove('drag');const f=e.dataTransfer.files[0];if(f){e.preventDefault();loadFile(f)}});
+$('#prod').addEventListener('input',()=>{store();render()});
+const NM={communal:'c',systemic:'s',competitive:'p',mixed:'m'};
+function csv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ return ['id,title,rating,text,cue_label,cue_communal,cue_systemic,cue_competitive,claude_label,claude_secondary,claude_confidence,claude_rationale'].concat(R.map(r=>{const a=AI&&AI[r.i]||{};return [r.i+1,q(r.title),r.rating??'',q(r.text),V[r.a.label].short,r.a.share.c.toFixed(3),r.a.share.s.toFixed(3),r.a.share.p.toFixed(3),a.label?V[a.label].short:'',a.sec||'',a.conf??'',q(a.why)].join(',')})).join('\n')}
+$('#cp').addEventListener('click',()=>{navigator.clipboard.writeText(csv()).then(()=>st('CSV copied to clipboard.'),()=>st('Copy was blocked by the browser.'))});
+let dl=null;
+async function save(name,data,type){
+ if(dl){try{await dl.save({filename:name,data});st(name+' saved.');return}catch(e){st('Download was not completed.');return}}
+ const u=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
+}
+$('#exp').addEventListener('click',()=>save('reviewer-voices.csv','\ufeff'+csv(),'text/csv'));
+$('#tpl').addEventListener('click',()=>save('reviews-template.csv','title,rating,review\n"Solid, as described",4,"Good build quality. Fair price. Recommended."\n"What a letdown",2,"I was so excited when it arrived, then it leaked on the first morning."\n','text/csv'));
+const PROMPT=`You code online reviews with the reviewing-orientation framework of de Kerviler, Demangeot & Dolbec (2025, Journal of Consumer Research). Each orientation shows in a review as a reviewer voice.
+COMMUNAL SHARING (code "communal"): genre personal account; function narrative; focus the reviewer and their lived experience; form a step-by-step story; cues past tense, first person, actions of the reviewer and others, vivid experiential and emotional language, personal context (who they were with, why they bought), spontaneous informal tone, exclamations. The reviewer writes as an ordinary consumer talking to peers, usually after an unusual experience.
+SYSTEMIC EVALUATION ("systemic"): genre evaluative report; function expository; focus product and service attributes; form descriptions, lists, arguments, often both positives and negatives; cues present tense, third person, sparse or verbless syntax, matter-of-fact even tone, little emotion or self-disclosure, few explicit recommendations, short appreciative close such as "Well done". The reviewer writes as a fair, replaceable evaluator.
+COMPETITIVE PUNDITRY ("competitive"): genre authoritative guide; function instructive; focus the reader as future consumer; form categorization within the product category, selective expert details and tips, summary verdicts, exhortations; cues imperatives and second person, strategic switching of tenses and persons, expertise markers ("as someone who has tried..."), segment targeting ("perfect for families"), superlatives, capitals, catchy title, assertive tone. The reviewer writes as an authority seeking influence.
+These are ideal types. Pick the dominant one; use "mixed" only when two are genuinely balanced. Code the voice, never the sentiment: positive and negative reviews occur in all three.`;
+async function aiRun(){
+ if(!R.length)return;if(!sam&&$('#keybox').hidden){st('Still connecting to Claude; try again in a moment.');return}if(!sam&&!key()){$('#keybox').open=true;$('#key').focus();st('Add your Anthropic API key below to run the deep read.');return}$('#ai').disabled=true;
+ const prod=$('#prod').value.trim()||'unnamed product';const res={};
+ try{
+  for(let b=0;b<Math.min(R.length,100);b+=20){
+   st('Claude is coding reviews '+(b+1)+'–'+Math.min(b+20,R.length,100)+'…');
+   const batch=R.slice(b,Math.min(b+20,100)).map(r=>'['+(r.i+1)+']'+(r.rating!=null?' (rating '+r.rating+')':'')+(r.title?' Title: '+r.title+' |':'')+' '+r.text.slice(0,1500)).join('\n\n');
+   const out=await ask(PROMPT+'\n\nProduct: '+prod+'\n\nReviews:\n'+batch+'\n\nReturn only JSON: {"reviews":[{"id":<number>,"orientation":"communal|systemic|competitive|mixed","secondary":"communal|systemic|competitive|none","confidence":<0-1>,"cues":["verbatim fragment of 8 words or fewer", "up to 3"],"rationale":"25 words or fewer"}]}');
+   (out.reviews||[]).forEach(x=>{const i=+x.id-1;if(R[i]&&NM[x.orientation])res[i]={label:NM[x.orientation],sec:NM[x.secondary]||'none',conf:typeof x.confidence==='number'?x.confidence:null,cues:Array.isArray(x.cues)?x.cues.slice(0,3).map(String):[],why:String(x.rationale||'')}});
+  }
+  AI=res;render();st('Claude is writing the synthesis…');
+  const grp=['c','s','p'].map(k=>V[k].name.toUpperCase()+':\n'+R.filter(r=>res[r.i]&&res[r.i].label===k).slice(0,25).map(r=>'- '+(r.rating!=null?'('+r.rating+') ':'')+r.text.slice(0,400)).join('\n')).join('\n\n');
+  SYN=await ask(PROMPT+'\n\nProduct: '+prod+'\nBelow are reviews grouped by voice. For each voice, write two sentences on what these reviews reveal about the product, matched to what that voice is good for: communal = emotional and experiential aspects; systemic = attribute strengths and weaknesses to prioritize; competitive = category positioning, target segments, trends and unmet needs. If a group is empty, say so. Then one sentence on what the balance of voices means for a manager reading these reviews.\n\n'+grp+'\n\nReturn only JSON: {"c":"...","s":"...","p":"...","overall":"..."}');
+  render();st('Claude coded '+Object.keys(res).length+' reviews'+(R.length>100?' (first 100)':'')+'.');
+ }catch(e){if(e&&['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(e.code)){st('Claude is not available for this account here; the cue analysis still works.');$('#ai').hidden=true}else st(e&&e.code==='rate_limited'?(e.reason==='usage_limit'?'You have reached your Claude usage limit; try again later.':'Claude is busy; try again in a minute.'):e&&e.code==='session_expired'?'Sign in to Claude again, then retry.':e&&e.code==='refused'?'Claude declined this batch; try fewer or different reviews.':e&&e.code===429?'Rate limit reached; try again in a minute.':e&&(e.code===401||e.code===403)?'The API key was rejected.':e&&e.code?'Anthropic API error '+e.code+(e.msg?': '+e.msg:'')+'.':'Claude’s reading failed; cue results are unchanged.');if(Object.keys(res).length){AI=res;render()}}
+ $('#ai').disabled=false;
+}
+const MODEL='claude-sonnet-5-5';
+const key=()=>$('#key').value.trim();
+let sam=null;
+async function ask(p){
+ if(sam){if(typeof sam.json==='function')return await sam.json(p,{modelTier:'default'});const r=await sam(p,{modelTier:'default'});const m=String(r.text||'').match(/\{[\s\S]*\}/);if(!m)throw {code:'invalid_json'};return JSON.parse(m[0])}
+ const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:MODEL,max_tokens:8000,messages:[{role:'user',content:p}]})});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok)throw {code:r.status,msg:d&&d.error&&d.error.message};
+ const t=(d.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');const m=t.match(/\{[\s\S]*\}/);if(!m)throw new Error('no json');return JSON.parse(m[0]);
+}
+try{const k=localStorage.getItem('rvaKey');if(k){$('#key').value=k;$('#keep').checked=true}}catch(e){}
+const saveKey=()=>{try{$('#keep').checked&&key()?localStorage.setItem('rvaKey',key()):localStorage.removeItem('rvaKey')}catch(e){}};
+$('#key').addEventListener('change',saveKey);$('#keep').addEventListener('change',saveKey);
+$('#ai').addEventListener('click',aiRun);
+const noClaude=()=>{if(!sam){$('#keybox').hidden=false;$('#ai').textContent='Deep read with Claude (API key)'}};
+if(window.claude&&claude.use){
+ claude.use('sample').then(s=>{if(s){sam=s;$('#ai').textContent='Deep read with your Claude account'}else noClaude()}).catch(noClaude);
+ claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
+}else noClaude();
+let saved=null;try{saved=JSON.parse(localStorage.getItem('rva')||'null')}catch(e){}
+if(saved&&saved.t){$('#prod').value=saved.p||'';$('#txt').value=saved.t}else $('#txt').value=SAMPLE;
+sample=$('#txt').value===SAMPLE;run(parsePaste($('#txt').value));
+}
+</script>
+</body></html>
