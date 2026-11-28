@@ -79,7 +79,7 @@ textarea.drag{outline:3px dashed var(--s);outline-offset:2px}
 
 <section class="band"><div class="wrap">
 <h1>Reviewer voice analyzer</h1>
-<p class="sub">Codes each review of a product by the reviewing orientation its voice expresses: communal sharing, systemic evaluation or competitive punditry. Built on de Kerviler, Demangeot and Dolbec (2025), “Why and How Consumers Perform Online Reviewing Differently,” <i>Journal of Consumer Research</i>, 51(6), 1209–1226.</p>
+<p class="sub">Codes the reviewer voice of each review of a product: communal sharing, systemic evaluation or competitive punditry. Built on de Kerviler, Demangeot and Dolbec (2025), “Why and How Consumers Perform Online Reviewing Differently,” <i>Journal of Consumer Research</i>, 51(6), 1209–1226.</p>
 <div class="top">
  <form class="card" id="form">
   <label for="prod">Product or service</label>
@@ -139,7 +139,7 @@ textarea.drag{outline:3px dashed var(--s);outline-offset:2px}
  <div class="filters" id="filters"></div>
  <div class="row"><button type="button" id="exp">Export CSV</button><button type="button" id="cp">Copy CSV</button></div>
 </div>
-<p class="cues" style="margin-top:0">Highlights mark the linguistic cues the scorer counted: <mark class="c">communal</mark> <mark class="s">systemic</mark> <mark class="p">competitive</mark>.</p>
+<p class="cues" style="margin-top:0">Highlights mark linguistic cues from the paper’s Table 2, to help you read: <mark class="c">communal</mark> <mark class="s">systemic</mark> <mark class="p">competitive</mark>. The label itself comes from the trained detector or from Claude’s deep read.</p>
 <div id="list"></div>
 </div></section>
 
@@ -147,7 +147,20 @@ textarea.drag{outline:3px dashed var(--s);outline-offset:2px}
 <details><summary>Codebook and method</summary>
 <p class="sub">Each reviewing orientation is a cultural model of what reviewing is; it shows up in a review as a distinct reviewer voice (genre, function, focus, linguistic cues). Condensed from Table 2 of the article.</p>
 <div class="scroll"><table class="stack"><thead><tr><th></th><th>Communal sharing</th><th>Systemic evaluation</th><th>Competitive punditry</th></tr></thead><tbody id="codebook"></tbody></table></div>
-<p class="sub"><b>Cue scorer.</b> Counts English cues per 100 words (first person, past tense, emotion, personal context, attributes, hedging, second person, imperatives, expertise markers, superlatives, capitals, fragment syntax, exclamations) and converts them into shares for the three voices. It is fast and transparent, and it is a heuristic: it reads surface wording only and has not been validated against the authors’ coding. A review whose top two shares sit within 8 points is marked “mixed”, echoing the paper’s note that reviewers may blend orientations.</p>
+<p class="sub"><b>What is coded.</b> The tool codes the <i>reviewer voice</i> of each review: its genre, function, form, focus and linguistic cues. In the paper, a reviewing orientation is a cultural model held by a reviewer; one review shows its voice, not the orientation behind it. Read the shares as the mix of voices on a product page.</p>
+<p class="sub"><b>Trained detector.</b> A logistic model combining about 30 cue measures from Table 2 (persons, tenses, imperatives, hedging, attribute talk, expertise markers, segment targeting, title features, sentence shape) with the 3,000 most informative words and word pairs. It was trained on Amazon reviews coded by two LLMs (see validation below). A review is marked mixed when its two highest voices are within 15 points. It reads English only.</p>
+<h3 style="margin-top:22px">Validation</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Step</th><th>Result</th></tr></thead><tbody>
+<tr><td>Sample</td><td>1,500 English Amazon reviews, 2020–2023 (Amazon Reviews 2023, McAuley Lab, UCSD): All Beauty, Appliances, Tools &amp; Home Improvement, Musical Instruments, Clothing, Shoes &amp; Jewelry, Automotive; 50 reviews per category and star rating; 15–400 words; one review per reviewer.</td></tr>
+<tr><td>Coders</td><td>Claude Sonnet (two independent passes) and GPT-6 (independent agents), each reading only title and text with a written codebook based on Table 2; no ratings or categories shown.</td></tr>
+<tr><td>Sonnet with itself</td><td>87% agreement, Cohen’s kappa 0.77</td></tr>
+<tr><td>Sonnet with GPT-6</td><td>80% agreement, kappa 0.66. Disagreement concentrated on first-person reviews that judge product attributes.</td></tr>
+<tr><td>Boundary rule</td><td>A decision rule for those reviews (code by how the text is organized; feelings and surprise keep a review communal). On the 395 disputed reviews agreement rose from 25% to 64%; on 200 control reviews it stayed at 87%.</td></tr>
+<tr><td>Training labels</td><td>1,332 reviews where the coders agree: 858 communal, 335 systemic, 139 competitive.</td></tr>
+<tr><td>Detector</td><td>78% agreement with those labels, kappa 0.57 (5-fold cross-validation); kappa 0.59 on product categories left out of training. Earlier hand-weighted scorer: kappa 0.45. Weakest on competitive reviews.</td></tr>
+</tbody></table></div>
+<p class="sub">These figures measure agreement with LLM coders, not with expert human coding. The sample covers routine product reviews; other platforms, services or languages may behave differently. For consequential uses, rely on the deep read and check a sample by hand.</p>
+
 <p class="sub"><b>Deep read with Claude.</b> Opened in Claude, it runs on your own Claude account and uses your Claude usage; Claude asks you once to allow it. Opened as a standalone file or on another website, it uses an Anthropic API key you enter, billed to that key. Either way it sends the reviews with this codebook to Claude, which codes each one from genre, function and focus as well as wording, works in any language, and writes a product-level synthesis per voice. Treat both outputs as a first pass for a human coder.</p>
 <p class="sub">The three orientations are ideal types identified on TripAdvisor, Amazon, Google and similar mainstream platforms; other platforms or contexts may hold further orientations.</p>
 </details>
@@ -203,6 +216,106 @@ function analyze(raw){
   return {text:t,spans:kept,share:sh,label,top:ord[0],second:ord[1],why,attrs,words};
 }
 
+// Reviewer-voice features, v2: 'recommend' separated from systemic closers; emphasis split by reader address (p. 1218, 1222). Same code runs in Node (model fitting) and in the browser tool.
+// Each feature is a rate per 100 words unless noted. Input: title, text.
+const FX = (() => {
+  const W = s => s.split('|');
+  const L = {
+    fp1: W("i|me|my|mine|myself|i'm|i've|i'd|i'll|im|ive"),
+    fp2: W("we|us|our|ours|ourselves|we're|we've|we'd|we'll"),
+    sp: W("you|your|yours|yourself|you're|you've|you'll|you'd|u|ya"),
+    it3: W("it|its|it's|this|these|they|them|their|product|item"),
+    pastAux: W("was|were|had|did|got|went|came|took|bought|ordered|received|arrived|tried|used|made|said|found|thought|felt|gave|put|kept|wanted|needed|decided|returned|noticed|started|stopped|broke|lasted"),
+    presAux: W("is|are|am|has|does|works|fits|looks|feels|holds|seems|comes|stays|runs|keeps|makes|sounds"),
+    emo: W("love|loved|loves|hate|hated|amazing|awesome|awful|terrible|horrible|disappointed|disappointing|happy|thrilled|excited|annoyed|frustrated|frustrating|angry|upset|sad|sadly|unfortunately|honestly|wow|omg|lol|ugh|yay|ecstatic|delighted|obsessed|cried|scared|worried|relieved|glad|blessed|regret"),
+    ctx: W("husband|wife|kids|kid|son|daughter|family|friend|friends|mom|dad|mother|father|boyfriend|girlfriend|partner|grandson|granddaughter|baby|wedding|birthday|christmas|gift|vacation|trip|holiday|anniversary|work|job|garage|car|truck|house|home|kitchen|church|school|gig|band|teacher|student"),
+    narr: W("then|after|before|when|later|until|once|first|finally|eventually|yesterday|today|now|again|since|ago|week|weeks|month|months|day|days|year|years"),
+    attr: W("quality|price|value|size|fit|fits|material|materials|color|colour|design|build|durability|durable|sturdy|weight|length|width|comfort|comfortable|battery|sound|tone|smell|scent|texture|finish|packaging|instructions|installation|assembly|warranty|cost|construction|stitching|sole|strap|clasp|blade|motor|power|noise|capacity|cord|plastic|metal|steel|leather|fabric|cotton"),
+    hedge: W("but|however|although|though|overall|slightly|somewhat|fairly|pretty|decent|ok|okay|average|adequate|acceptable|reasonable|minor|otherwise|except|only|bit|little|mostly"),
+    closer: W("good value|great value|as described|as advertised|as expected|works as|does the job|does what|worth it|worth the|no complaints|well made|well done|good product|great product"),
+    recommend: W("recommend|recommended|recommends|recommending|would buy again|buy again|five stars|5 stars"),
+    superl: W("best|worst|ever|absolutely|totally|completely|perfect|perfectly|amazing|incredible|must|must-have|hands down|by far|game changer|the only|never again|stay away|waste|trust me|period|seriously|literally"),
+    expert: W("as a|as an|as someone|years of|i've owned|i have owned|i've used|i have used|i've tried|i have tried|i've had|professional|mechanic|contractor|musician|guitarist|stylist|technician|electrician|plumber|compared to|unlike|other brands|other models|than the|than my|previous|upgrade|vs|versus"),
+    target: W("if you|for anyone|for those|for people|for beginners|for kids|for women|for men|great for|perfect for|ideal for|good for|recommend for|anyone who|anyone looking|you'll|you will|you need|you want|you can"),
+    imper: W("buy|get|don't|do not|avoid|skip|save|try|check|make sure|go|grab|order|trust|keep|use|read|look|beware|stay|spend|consider|invest|pass|return|choose|pick|wear|wash|install|remember|note")
+  };
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const RX = {};
+  for (const k in L) RX[k] = new RegExp("(?<![\\w'])(" + L[k].sort((a, b) => b.length - a.length).map(esc).join('|') + ")(?![\\w'])", 'gi');
+  const IMP = new RegExp("(?:^|[.!?:;]\\s+|\\n\\s*)(" + L.imper.map(esc).join('|') + ")(?![\\w'])", 'gi');
+  const cnt = (re, t) => { re.lastIndex = 0; let n = 0; while (re.exec(t)) n++; return n; };
+  const NAMES = ['fp1', 'fp2', 'sp', 'it3', 'pastAux', 'edPast', 'presAux', 'emo', 'ctx', 'narr', 'attr', 'hedge', 'closer', 'superl', 'expert', 'target',
+    'recommend', 'emphasis', 'emphasisReader', 'imperStart', 'excl', 'quest', 'caps', 'digits', 'avgSentLen', 'fragShare', 'iStartShare', 'logWords', 'titleWords', 'titleExcl', 'titleCaps', 'titleYou', 'titleSuperl'];
+  function features(title, text) {
+    const t = String(text || '').replace(/[‘’]/g, "'");
+    const ti = String(title || '').replace(/[‘’]/g, "'");
+    const words = t.match(/[A-Za-z']+/g) || [];
+    const nw = Math.max(words.length, 1), per = 100 / nw;
+    const sents = t.split(/(?<=[.!?])\s+|\n+/).map(s => s.trim()).filter(s => /[A-Za-z]/.test(s));
+    const ns = Math.max(sents.length, 1);
+    const f = {};
+    for (const k of ['fp1', 'fp2', 'sp', 'it3', 'pastAux', 'presAux', 'emo', 'ctx', 'narr', 'attr', 'hedge', 'closer', 'recommend', 'superl', 'expert', 'target']) f[k] = cnt(RX[k], t) * per;
+    f.edPast = words.filter(w => w.length > 4 && /ed$/i.test(w) && !/^(need|feed|speed|seed|bleed|breed|indeed|exceed|proceed|succeed|bed|red|shed)$/i.test(w)).length * per;
+    f.imperStart = cnt(IMP, t) * per;
+    f.excl = (t.match(/!/g) || []).length * per;
+    f.quest = (t.match(/\?/g) || []).length * per;
+    f.caps = words.filter(w => w.length >= 3 && w === w.toUpperCase() && /[A-Z]/.test(w)).length * per;
+    f.digits = (t.match(/\d+/g) || []).length * per;
+    f.avgSentLen = Math.min(nw / ns, 60);
+    f.fragShare = sents.filter(s => s.split(/\s+/).length <= 6 && !/\b(i|we|you|my|our)\b/i.test(s)).length / ns;
+    f.iStartShare = sents.filter(s => /^(i|we|my|our)\b/i.test(s)).length / ns;
+    f.logWords = Math.log(nw);
+    // emphasis is shared by communal and competitive voices; it counts toward reader focus only with reader address
+    f.emphasis = f.excl + f.caps + f.superl;
+    const reader = (f.sp + f.imperStart + f.target) > 0 ? 1 : 0;
+    f.emphasisReader = f.emphasis * reader;
+    const tw = ti.match(/[A-Za-z']+/g) || [];
+    f.titleWords = Math.min(tw.length, 20);
+    f.titleExcl = /!/.test(ti) ? 1 : 0;
+    f.titleCaps = tw.some(w => w.length >= 3 && w === w.toUpperCase()) ? 1 : 0;
+    f.titleYou = /\b(you|your)\b/i.test(ti) ? 1 : 0;
+    f.titleSuperl = cnt(RX.superl, ti) > 0 ? 1 : 0;
+    return NAMES.map(n => +f[n].toFixed(4));
+  }
+  return { features, NAMES };
+})();
+if (typeof module !== 'undefined') module.exports = FX;
+
+// Reviewer-voice detector v1: TF-IDF (1-2 grams, binary) + cue features (features-v2), multinomial logistic regression.
+// Requires FX (features-v2.js) and a model object (detector-v1.json).
+function makeDetector(M, FX) {
+  const TOK = /[\p{L}\p{N}_]+(?:'+[\p{L}\p{N}_]+)*/gu;
+  return function detect(title, text) {
+    const doc = ((title || '') + ' . ' + (text || '')).toLowerCase();
+    const toks = doc.match(TOK) || [];
+    const terms = new Set(toks);
+    for (let i = 0; i + 1 < toks.length; i++) terms.add(toks[i] + ' ' + toks[i + 1]);
+    const hits = [];
+    let norm = 0;
+    for (const t of terms) { const e = M.vocab[t]; if (e) { hits.push([t, e]); norm += e[0] * e[0]; } }
+    norm = Math.sqrt(norm) || 1;
+    const s = M.intercept.slice();
+    const termContrib = [];
+    for (const [t, e] of hits) { const w = e[0] / norm; for (let c = 0; c < 3; c++) s[c] += w * e[1][c]; termContrib.push([t, e[1].map(x => x * w / (M.temperature || 1))]); }
+    const f = FX.features(title, text);
+    const cueContrib = [];
+    for (let j = 0; j < f.length; j++) {
+      const z = (f[j] - M.cue_mu[j]) / M.cue_sd[j] * M.cue_weight;
+      for (let c = 0; c < 3; c++) s[c] += z * M.cue_coef[c][j];
+      cueContrib.push([M.cue_names[j], [0, 1, 2].map(c => z * M.cue_coef[c][j] / (M.temperature || 1)), z]);
+    }
+    const T = M.temperature || 1; for (let c = 0; c < 3; c++) s[c] /= T;
+    const mx = Math.max(...s), ex = s.map(x => Math.exp(x - mx)), sum = ex.reduce((a, b) => a + b, 0);
+    const p = ex.map(x => x / sum);
+    return { p, terms: termContrib, cues: cueContrib };
+  };
+}
+if (typeof module !== 'undefined') module.exports = makeDetector;
+
+let DET=null;
+const CUEN={fp1:'first person (I)',fp2:'first person (we)',sp:'second person',it3:'talk about it/this',pastAux:'past tense',edPast:'past tense (-ed)',presAux:'present tense',emo:'emotional language',ctx:'personal context',narr:'sequence words',attr:'product attributes',hedge:'hedging',closer:'evaluative close',recommend:'recommendation',superl:'superlatives',expert:'expertise markers',target:'segment targeting',emphasis:'emphasis',emphasisReader:'emphasis aimed at reader',imperStart:'imperatives',excl:'exclamations',quest:'questions',caps:'capitals',digits:'numbers',avgSentLen:'sentence length',fragShare:'verbless fragments',iStartShare:'sentences opening with I/we',logWords:'review length',titleWords:'title length',titleExcl:'title exclamation',titleCaps:'title capitals',titleYou:'title addresses reader',titleSuperl:'title superlative'};
+const LEN={logWords:['short review','long review'],avgSentLen:['short sentences','long sentences'],titleWords:['short title','long title'],fragShare:['few verbless fragments','verbless fragments']};
+function applyDet(r){if(!DET)return;const d=DET(r.title,r.text),p=d.p,sh={c:p[0],s:p[1],p:p[2]},o=['c','s','p'].sort((x,y)=>sh[y]-sh[x]);r.a.share=sh;r.a.top=o[0];r.a.second=o[1];r.a.label=sh[o[0]]-sh[o[1]]<0.15?'m':o[0];const k='csp'.indexOf(o[0]);r.a.ev=[...d.terms.map(([t,v])=>['“'+t+'”',v[k]]),...d.cues.map(([n,v,z])=>[LEN[n]?LEN[n][z<0?0:1]:(z<0?'little ':'')+(CUEN[n]||n),v[k]])].filter(x=>x[1]>0.04).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0])}
 function parseBlock(b){
   let s=b.trim(),rating=null,title='';
   let m=s.match(/^\[(\d(?:\.\d)?)\]\s*/)||s.match(/^(?:rating|stars?)\s*[:=]\s*(\d(?:\.\d)?)\s*\n?/i)||s.match(/^(\d(?:\.\d)?)\s*(?:★|stars?|\/5)\s*/i);
@@ -272,8 +385,8 @@ const lab=r=>AI&&AI[r.i]?AI[r.i].label:r.a.label;
 const st=t=>{$('#st').textContent=t};
 function store(){try{localStorage.setItem('rva',JSON.stringify({p:$('#prod').value,t:$('#txt').value}))}catch(e){}}
 function run(list){
- R=list.slice(0,300).map((r,i)=>({...r,i,a:analyze((r.title?r.title+'. ':'')+r.text)}));AI=null;SYN=null;DR={};
- if(list.length>300)st('Analyzed the first 300 reviews.');else st(R.length?R.length+' reviews coded by cues.':'No reviews found.');
+ R=list.slice(0,300).map((r,i)=>({...r,i,a:analyze((r.title?r.title+'. ':'')+r.text)}));R.forEach(applyDet);AI=null;SYN=null;DR={};
+ if(list.length>300)st('Analyzed the first 300 reviews.');else st(R.length?R.length+' reviews coded.':'No reviews found.');
  render();
 }
 function hl(r){
@@ -288,7 +401,7 @@ function render(){
  const prod=$('#prod').value.trim()||'this product';
  const o=['c','s','p'].sort((a,b)=>cnt[b]-cnt[a]),top=o[0];
  $('#headline').textContent=!n?'Voice composition':cnt[o[0]]===cnt[o[1]]?prod+': '+V[o[0]].short.toLowerCase()+' and '+V[o[1]].short.toLowerCase()+' voices tie':prod+': '+V[top].short.toLowerCase()+' voices lead';
- $('#meta').textContent=n?n+' reviews · '+cnt.m+' mixed (striped) · labels from '+(AI?'Claude’s deep read':'the cue scorer')+(sample?' · sample reviews, invented for illustration':''):'';
+ $('#meta').textContent=n?n+' reviews · '+cnt.m+' mixed (striped) · labels from '+(AI?'Claude’s deep read':DET?'the trained detector':'the cue scorer')+(sample?' · sample reviews, invented for illustration':''):'';
  $('#cols').innerHTML=['c','s','p'].map(k=>{
   const g=R.filter(r=>lab(r)===k),rt=g.filter(r=>r.rating!=null);
   const avg=rt.length?(rt.reduce((x,r)=>x+r.rating,0)/rt.length).toFixed(1):'—';
@@ -305,9 +418,9 @@ function render(){
   const L=lab(r),sh=r.a.share,ai=AI&&AI[r.i];
   const why=Object.entries(r.a.why[r.a.top]).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([w,c])=>w+' ×'+c).join(', ');
   return '<article class="rev" id="rev-'+(r.i+1)+'" style="border-left-color:var(--'+L+')"><header><h3>#'+(r.i+1)+(r.title?' · '+esc(r.title):'')+'</h3><div class="row">'+(r.rating!=null?'<span class="cues">'+esc(r.rating)+'/5</span>':'')+
-  '<span class="mini" title="Cue shares: communal '+Math.round(sh.c*100)+'%, systemic '+Math.round(sh.s*100)+'%, competitive '+Math.round(sh.p*100)+'%"><span class="bg-c" style="width:'+sh.c*100+'%"></span><span class="bg-s" style="width:'+sh.s*100+'%"></span><span class="bg-p" style="width:'+sh.p*100+'%"></span></span>'+
+  '<span class="mini" title="Voice shares: communal '+Math.round(sh.c*100)+'%, systemic '+Math.round(sh.s*100)+'%, competitive '+Math.round(sh.p*100)+'%"><span class="bg-c" style="width:'+sh.c*100+'%"></span><span class="bg-s" style="width:'+sh.s*100+'%"></span><span class="bg-p" style="width:'+sh.p*100+'%"></span></span>'+
   '<span class="badge bg-'+L+'">'+V[L].short+(ai&&ai.sec&&ai.sec!=='none'&&V[ai.sec]?' + '+V[ai.sec].short.toLowerCase():'')+'</span></div></header>'+
-  '<p>'+hl(r)+'</p><div class="cues">Cue scorer: '+V[r.a.label].short.toLowerCase()+' (C '+Math.round(sh.c*100)+' · S '+Math.round(sh.s*100)+' · P '+Math.round(sh.p*100)+')'+(why?' · strongest cues: '+esc(why):'')+'</div>'+
+  '<p>'+hl(r)+'</p><div class="cues">'+(r.a.ev?'Detector: communal '+Math.round(sh.c*100)+'% · systemic '+Math.round(sh.s*100)+'% · competitive '+Math.round(sh.p*100)+'%'+(r.a.ev.length?' · strongest evidence: '+esc(r.a.ev.join(', ')):''):'Cue scorer: '+V[r.a.label].short.toLowerCase()+' (C '+Math.round(sh.c*100)+' · S '+Math.round(sh.s*100)+' · P '+Math.round(sh.p*100)+')'+(why?' · strongest cues: '+esc(why):''))+'</div>'+
   (ai?'<div class="why"><b>Claude:</b> '+esc(ai.why||'')+(ai.conf!=null?' <span class="cues">(confidence '+Math.round(ai.conf*100)+'%)</span>':'')+(ai.cues&&ai.cues.length?'<div class="cues">Cues: '+ai.cues.map(c=>'“'+esc(c)+'”').join(' · ')+'</div>':'')+'</div>':'')+
   '<div class="row" style="margin-top:10px"><button type="button" data-draft="'+r.i+'">'+(DR[r.i]?'Redraft reply':'Draft reply')+'</button></div>'+(DR[r.i]?'<div class="reply">'+esc(DR[r.i])+'<div class="row" style="margin-top:8px"><button type="button" data-cpr="'+r.i+'">Copy reply</button></div></div>':'')+'</article>'}).join(''):'<p class="empty">No reviews in this group.</p>';
  plan();
@@ -410,11 +523,47 @@ async function save(name,data,type){
 }
 $('#exp').addEventListener('click',()=>save('reviewer-voices.csv','\ufeff'+csv(),'text/csv'));
 $('#tpl').addEventListener('click',()=>save('reviews-template.csv','title,rating,review\n"Solid, as described",4,"Good build quality. Fair price. Recommended."\n"What a letdown",2,"I was so excited when it arrived, then it leaked on the first morning."\n','text/csv'));
-const PROMPT=`You code online reviews with the reviewing-orientation framework of de Kerviler, Demangeot & Dolbec (2025, Journal of Consumer Research). Each orientation shows in a review as a reviewer voice.
-COMMUNAL SHARING (code "communal"): genre personal account; function narrative; focus the reviewer and their lived experience; form a step-by-step story; cues past tense, first person, actions of the reviewer and others, vivid experiential and emotional language, personal context (who they were with, why they bought), spontaneous informal tone, exclamations. The reviewer writes as an ordinary consumer talking to peers, usually after an unusual experience.
-SYSTEMIC EVALUATION ("systemic"): genre evaluative report; function expository; focus product and service attributes; form descriptions, lists, arguments, often both positives and negatives; cues present tense, third person, sparse or verbless syntax, matter-of-fact even tone, little emotion or self-disclosure, few explicit recommendations, short appreciative close such as "Well done". The reviewer writes as a fair, replaceable evaluator.
-COMPETITIVE PUNDITRY ("competitive"): genre authoritative guide; function instructive; focus the reader as future consumer; form categorization within the product category, selective expert details and tips, summary verdicts, exhortations; cues imperatives and second person, strategic switching of tenses and persons, expertise markers ("as someone who has tried..."), segment targeting ("perfect for families"), superlatives, capitals, catchy title, assertive tone. The reviewer writes as an authority seeking influence.
-These are ideal types. Pick the dominant one; use "mixed" only when two are genuinely balanced. Code the voice, never the sentiment: positive and negative reviews occur in all three.`;
+const PROMPT=`You code the reviewer voice of online reviews with the framework of de Kerviler, Demangeot and Dolbec (2025), "Why and How Consumers Perform Online Reviewing Differently," Journal of Consumer Research 51(6). Each reviewing orientation shows in a review as a distinct reviewer voice.
+
+## The three orientations
+
+### communal — Communal sharing
+- **Reviewer writes as:** an ordinary consumer sharing with peers; reviewing is a contribution to a commons of fellow consumers.
+- **Genre:** personal account. **Function:** narrative. **Focus:** the reviewer and their lived experience.
+- **Form:** a step-by-step account of what happened (bought it, opened it, used it, what followed).
+- **Typical cues:** past tense; first person (I, we, my); actions by the reviewer and people around them; vivid experiential or emotional language; personal context (who it was for, why they bought it, where they used it); spontaneous, informal tone; enthusiastic punctuation, capitals, superlatives and exaggeration.
+- **Usually prompted by:** an experience that stood out, good or bad.
+
+### systemic — Systemic evaluation
+- **Reviewer writes as:** a fair, interchangeable evaluator feeding a rating system that corrects itself through many inputs.
+- **Genre:** evaluative report. **Function:** expository. **Focus:** the product's features and attributes.
+- **Form:** descriptions, lists and arguments about attributes, often weighing positives against negatives.
+- **Typical cues:** present tense; third person or impersonal statements about the product; sparse or verbless syntax ("Good quality. Fits well. Fair price."); matter-of-fact, even tone; little emotion or self-disclosure; few explicit recommendations to the reader; a short appreciative close ("Well done."). Explicit recommendations to the reader are rare.
+- **Usually prompted by:** a sense of duty to contribute an evaluation.
+
+### competitive — Competitive punditry
+- **Reviewer writes as:** an authority competing for attention and influence.
+- **Genre:** authoritative guide. **Function:** instructive. **Focus:** the reader as a future consumer.
+- **Form:** places the product within its category, selects expert details and tips, gives summary verdicts and exhortations.
+- **Typical cues:** imperatives and second person ("you", "skip", "buy", "trust me"); strategic switching of tenses and persons; expertise markers ("as someone who has tried a dozen", "I've owned every model"); segment targeting ("perfect for beginners", "if you have a small kitchen"); summary verdicts and exhortations ("a must-have"); catchy or punchy title; assertive tone; superlatives, capitals and exaggeration used to drive the guidance home.
+- **Usually prompted by:** wanting influence and recognition.
+
+## Decision rules
+1. Code the voice of the review as a whole: its genre, function and focus. Individual cues are evidence; one "you" does not make a review competitive, and one "I" does not make it communal.
+2. Code the voice, never the sentiment. Positive and negative reviews occur in all three orientations. Ignore the star rating when coding.
+3. Always choose one dominant orientation. If a second orientation is clearly present too, name it as secondary and set \`mixed\` to \`yes\`; otherwise \`secondary\` is \`none\` and \`mixed\` is \`no\`.
+4. Short reviews still get a code. A terse list of attributes is usually systemic; a short personal story is communal; a short instruction to the reader is competitive. Lower the confidence when evidence is thin.
+5. Confidence is your probability (0.0 to 1.0) that the dominant code is right.
+6. \`cues\`: up to three short verbatim fragments (8 words or fewer each) that most informed the code, separated by " | ".
+7. Code each review independently of the others.
+8. **First-person reviews that evaluate product attributes.** Many reviews combine first person and personal details (body measurements, who it is for, where it is used) with judgments about attributes such as fit, material, size or durability. Decide by how the text is organized, not by its pronouns:
+   - **communal** when the review is told as an experience: events in sequence (bought it, opened it, tried it, then…), actions and reactions of the reviewer or others, with attributes coming up as part of what happened.
+   - **systemic** when the review is organized as an assessment: a series of judgments about features, each stated as a property of the product, even when written with "I" or preceded by personal reference data ("I'm 5'2", 153 lbs, for reference"), provided the judgments are stated in an even, matter-of-fact tone. Personal reference data alone do not make a review communal; feelings and reactions do.
+   - If both organizations carry comparable weight, code as dominant the one that structures more of the text, name the other as secondary, and set \`mixed\` to \`yes\`.
+   - Test: set aside only personal reference data (measurements, setup, who the product is for). Keep emotional reactions, expectations, surprise and spontaneous tone: they belong to the account. Code systemic only if what remains states judgments as properties of the product in an even, matter-of-fact tone. If the remaining judgments carry the reviewer's feelings, expectations or surprise ("I loved…", "I was so disappointed…", "I had high hopes…"), code communal.
+
+9. **Shared emphasis cues.** Exclamation marks, capitals, superlatives and exaggeration appear in both communal and competitive reviews. They show engagement, not orientation; never decide between communal and competitive on them. Decide by focus: the reviewer's own experience (communal) versus the reader as a future buyer, addressed with instructions, tips, verdicts or target segments (competitive).
+10. **Recommendations.** A stated recommendation ("I recommend it", "Recommended") does not mark a systemic review. Weigh it with the review's focus and form: a closing "recommend" after a personal story stays communal; advice built around the reader points to competitive; a list of attribute judgments stays systemic.`;
 async function aiRun(){
  if(!R.length)return;if(!sam&&$('#keybox').hidden){st('Still connecting to Claude; try again in a moment.');return}if(!sam&&!key()){$('#keybox').open=true;$('#key').focus();st('Add your Anthropic API key below to run the deep read.');return}$('#ai').disabled=true;
  const prod=$('#prod').value.trim()||'unnamed product';const res={};
@@ -454,6 +603,7 @@ if(window.claude&&claude.use){
 let saved=null;try{saved=JSON.parse(localStorage.getItem('rva')||'null')}catch(e){}
 if(saved&&saved.t){$('#prod').value=saved.p||'';$('#txt').value=saved.t}else $('#txt').value=SAMPLE;
 sample=$('#txt').value===SAMPLE;run(parsePaste($('#txt').value));
+fetch('detector-v1.json').then(x=>x.ok?x.json():Promise.reject()).then(M=>{DET=makeDetector(M,FX);R.forEach(applyDet);render()}).catch(()=>st('Trained detector unavailable here; using the earlier cue scorer.'));
 }
 </script>
 </body></html>
