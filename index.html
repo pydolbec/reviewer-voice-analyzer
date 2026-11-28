@@ -61,6 +61,16 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;v
 .scroll{overflow-x:auto}
 .status{font-size:14px;color:var(--mut);min-height:22px}
 .empty{color:var(--mut);padding:24px 0}
+.voices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}
+.vcard{border:1px solid var(--line);border-top:5px solid;border-radius:10px;padding:14px 16px;background:var(--bg);font-size:14px;transition:box-shadow .3s}
+.vcard h3{font-size:20px}.vcard .tagline{font-weight:600;margin:2px 0 8px}
+.vcard blockquote{margin:8px 0;padding:6px 10px;border-left:3px solid var(--line);font-style:italic;color:var(--ink)}
+.vcard dl{margin:0}.vcard dt{font-size:12px;color:var(--mut);margin-top:6px}.vcard dd{margin:0}
+.vcard.flash{box-shadow:0 0 0 4px color-mix(in srgb,var(--s) 45%,transparent)}
+.tag{display:block;font-size:13px;color:var(--mut);font-weight:400;margin-top:2px}
+button.badge{border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:600}
+@media(max-width:860px){.voices{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.vcard{transition:none}}
 .plan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:18px}
 .pcard{border:1px solid var(--line);border-radius:10px;padding:18px;background:var(--bg)}
 .pcard h3{font-size:21px;margin-bottom:4px}.pcard .lead{color:var(--mut);font-size:14px;margin:0 0 10px}
@@ -80,6 +90,7 @@ textarea.drag{outline:3px dashed var(--s);outline-offset:2px}
 <section class="band"><div class="wrap">
 <h1>Reviewer voice analyzer</h1>
 <p class="sub">Codes the reviewer voice of each review of a product: communal sharing, systemic evaluation or competitive punditry. Built on de Kerviler, Demangeot and Dolbec (2025), “Why and How Consumers Perform Online Reviewing Differently,” <i>Journal of Consumer Research</i>, 51(6), 1209–1226.</p>
+<div class="voices" id="voices" aria-label="The three reviewer voices"></div>
 <div class="top">
  <form class="card" id="form">
   <label for="prod">Product or service</label>
@@ -315,9 +326,8 @@ function makeDetector(M, FX) {
 if (typeof module !== 'undefined') module.exports = makeDetector;
 
 let DET=null;
-const CUEN={fp1:'first person (I)',fp2:'first person (we)',sp:'second person',it3:'talk about it/this',pastAux:'past tense',edPast:'past tense (-ed)',presAux:'present tense',emo:'emotional language',ctx:'personal context',narr:'sequence words',attr:'product attributes',hedge:'hedging',closer:'evaluative close',recommend:'recommendation',superl:'superlatives',expert:'expertise markers',target:'segment targeting',emphasis:'emphasis',emphasisReader:'emphasis aimed at reader',imperStart:'imperatives',excl:'exclamations',quest:'questions',caps:'capitals',digits:'numbers',avgSentLen:'sentence length',fragShare:'verbless fragments',iStartShare:'sentences opening with I/we',logWords:'review length',titleWords:'title length',titleExcl:'title exclamation',titleCaps:'title capitals',titleYou:'title addresses reader',titleSuperl:'title superlative'};
-const LEN={logWords:['short review','long review'],avgSentLen:['short sentences','long sentences'],titleWords:['short title','long title'],fragShare:['few verbless fragments','verbless fragments']};
-function applyDet(r){if(!DET)return;const d=DET(r.title,r.text),p=d.p,sh={c:p[0],s:p[1],p:p[2]},o=['c','s','p'].sort((x,y)=>sh[y]-sh[x]);r.a.share=sh;r.a.top=o[0];r.a.second=o[1];r.a.label=sh[o[0]]-sh[o[1]]<0.15?'m':o[0];const k='csp'.indexOf(o[0]);r.a.ev=[...d.terms.map(([t,v])=>['“'+t+'”',v[k]]),...d.cues.map(([n,v,z])=>[LEN[n]?LEN[n][z<0?0:1]:(z<0?'little ':'')+(CUEN[n]||n),v[k]])].filter(x=>x[1]>0.04).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0])}
+const PLAIN={fp1:['speaks as “I”','rarely says “I”'],fp2:['speaks as “we”','rarely says “we”'],sp:['speaks to the reader (“you”)','does not address the reader'],it3:['talks about “it” and “this”','rarely says “it” or “this”'],pastAux:['tells it in the past','little past tense'],edPast:['tells it in the past','little past tense'],presAux:['describes in the present','little present tense'],emo:['shares feelings','no feelings expressed'],ctx:['mentions people and occasions','no personal context'],narr:['tells it as a sequence of events','no sequence of events'],attr:['lists features','few features discussed'],hedge:['weighs pros and cons','no weighing of pros and cons'],closer:['closes with a short verdict','no closing verdict'],recommend:['recommends','no recommendation'],superl:['uses superlatives','no superlatives'],expert:['claims expertise or compares products','no expertise or comparisons'],target:['names who it suits','does not say who it suits'],emphasis:['emphatic','calm tone'],emphasisReader:['emphatic toward the reader',''],imperStart:['gives instructions','no instructions'],excl:['exclamation marks','no exclamation marks'],quest:['asks questions',''],caps:['capitals for emphasis',''],digits:['gives numbers','no numbers'],avgSentLen:['long sentences','short sentences'],fragShare:['clipped phrases without verbs','full sentences'],iStartShare:['sentences start with “I” or “we”','sentences rarely start with “I” or “we”'],logWords:['long review','short review'],titleWords:['long title','short title'],titleExcl:['exclaiming title','calm title'],titleCaps:['capitals in the title',''],titleYou:['title speaks to the reader',''],titleSuperl:['superlative in the title','']};
+function applyDet(r){if(!DET)return;const d=DET(r.title,r.text),p=d.p,sh={c:p[0],s:p[1],p:p[2]},o=['c','s','p'].sort((x,y)=>sh[y]-sh[x]);r.a.share=sh;r.a.top=o[0];r.a.second=o[1];r.a.label=sh[o[0]]-sh[o[1]]<0.15?'m':o[0];const k='csp'.indexOf(o[0]);r.a.ev=[...d.terms.map(([t,v])=>['“'+t+'”',v[k]]),...d.cues.map(([n,v,z])=>[(PLAIN[n]||[n,''])[z<0?1:0],v[k]])].filter(x=>x[0]&&x[1]>0.04).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0])}
 function parseBlock(b){
   let s=b.trim(),rating=null,title='';
   let m=s.match(/^\[(\d(?:\.\d)?)\]\s*/)||s.match(/^(?:rating|stars?)\s*[:=]\s*(\d(?:\.\d)?)\s*\n?/i)||s.match(/^(\d(?:\.\d)?)\s*(?:★|stars?|\/5)\s*/i);
@@ -376,10 +386,12 @@ I've reviewed over 200 kitchen items and this is one of the weakest brewers in i
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const V={
- c:{name:'Communal sharing',short:'Communal',genre:'Personal account',read:'The emotional and experiential side of using the product: the moments, settings and feelings behind satisfaction or disappointment. Useful for campaigns and customer-experience design.',reply:'Reply personally and empathize with the experience. Thank them for sharing, apologize sincerely when warranted, and acknowledge the value of their story for other buyers.'},
- s:{name:'Systemic evaluation',short:'Systemic',genre:'Evaluative report',read:'Attribute-level strengths and weaknesses, and the range of attributes buyers check. Use it to rank fixes and product improvements.',reply:'Write a reply that addresses all reviewers at once. Answer the specific issue with objective evidence and outline the steps planned to fix its cause.'},
- p:{name:'Competitive punditry',short:'Competitive',genre:'Authoritative guide',read:'How the product ranks within its category, which segments it suits, emerging trends and unmet expectations. Also flags reviewers with an audience.',reply:'Recognize their expertise. Consider early-access or co-creation offers, and move disputes offline, since these reviewers may use their audience for leverage.'},
- m:{name:'Mixed',short:'Mixed'}};
+ c:{name:'Communal sharing',short:'Communal',tag:'tells what happened to them',who:'A fellow customer sharing an experience',ex:'“We took it camping and my husband made coffee every morning. The handle got hot and I burned my finger!”',signs:'“I” and “we”, past tense, a story, feelings',use:'The experience and emotions behind satisfaction',genre:'Personal account',read:'The emotional and experiential side of using the product: the moments, settings and feelings behind satisfaction or disappointment. Useful for campaigns and customer-experience design.',reply:'Reply personally and empathize with the experience. Thank them for sharing, apologize sincerely when warranted, and acknowledge the value of their story for other buyers.'},
+ s:{name:'Systemic evaluation',short:'Systemic',tag:'rates the product, feature by feature',who:'A fair evaluator adding to the overall score',ex:'“Sturdy build. Holds 6 cups. Base a bit narrow for large burners. Fair price.”',signs:'Present tense, short statements about features, pros and cons, even tone',use:'What to fix or keep',genre:'Evaluative report',read:'Attribute-level strengths and weaknesses, and the range of attributes buyers check. Use it to rank fixes and product improvements.',reply:'Write a reply that addresses all reviewers at once. Answer the specific issue with objective evidence and outline the steps planned to fix its cause.'},
+ p:{name:'Competitive punditry',short:'Competitive',tag:'tells you what to buy',who:'An expert guiding future buyers',ex:'“Skip the steel models. Use a medium grind, never tamp. Perfect for small kitchens.”',signs:'“You”, instructions, comparisons, tips, verdicts',use:'Positioning, target buyers, influencers',genre:'Authoritative guide',read:'How the product ranks within its category, which segments it suits, emerging trends and unmet expectations. Also flags reviewers with an audience.',reply:'Recognize their expertise. Consider early-access or co-creation offers, and move disputes offline, since these reviewers may use their audience for leverage.'},
+ m:{name:'Mixed',short:'Mixed',tag:'two voices in similar measure'}};
+$('#voices').innerHTML=['c','s','p'].map(k=>'<article class="vcard" id="voice-'+k+'" style="border-top-color:var(--'+k+')"><h3 class="k-'+k+'">'+V[k].name+'</h3><div class="tagline">'+V[k].tag.charAt(0).toUpperCase()+V[k].tag.slice(1)+'</div><dl><dt>Who is talking</dt><dd>'+V[k].who+'</dd><dt>Example</dt><dd><blockquote>'+V[k].ex+'</blockquote></dd><dt>How to spot it</dt><dd>'+V[k].signs+'</dd><dt>Useful for</dt><dd>'+V[k].use+'</dd></dl></article>').join('');
+function showVoice(k){const c=document.getElementById('voice-'+k);if(!c)return;c.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),1600)}
 const CB=[['Guiding metaphor','Consumer collective','System','Attention economy'],['Driving values','Kinship and solidarity','Objectivity and fairness','Competition and merit'],['Reviewer identity','Ordinary consumer','Fair evaluator','Authoritative expert'],['Pool of reviews seen as','Commons','Self-correcting machine','Marketplace of content'],['Impetus to review','Unusual experience','Duty toward the system','Influence and recognition'],['Genre','Personal account','Evaluative report','Authoritative guide'],['Function','Narrative','Expository','Instructive'],['Focus','The reviewer','Product and service features','The reader as future consumer'],['Text form','Step-by-step account','Descriptions, lists, arguments about attributes','Categorizations, selective details, exhortations'],['Linguistic cues','Past tense, first person, actions, vivid experiential language, spontaneous tone','Present tense, third person, sparse syntax, matter-of-fact, even tone, little emotion','Strategic tenses and persons, imperatives, capitals, impressionistic language, assertive tone']];
 $('#codebook').innerHTML=CB.map(r=>'<tr><th>'+r[0]+'</th><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td></tr>').join('');
 let R=[],AI=null,SYN=null,filter='all',sample=null,DR={},PLAN='';
@@ -399,7 +411,7 @@ function hl(r){
 function render(){
  const n=R.length,cnt={c:0,s:0,p:0,m:0};R.forEach(r=>cnt[lab(r)]++);
  $('#strip').innerHTML=n?['c','s','p','m'].map(k=>'<div class="'+k+'" style="width:'+(cnt[k]/n*100)+'%" title="'+V[k].name+': '+cnt[k]+'"></div>').join(''):'';
- $('#figs').innerHTML=['c','s','p'].map(k=>'<div class="fig1"><b class="k-'+k+'">'+(n?Math.round(cnt[k]/n*100):0)+'%</b><span><span class="dot bg-'+k+'"></span> <i>'+V[k].name+'</i><br>'+V[k].genre+' · '+cnt[k]+' review'+(cnt[k]==1?'':'s')+'</span></div>').join('');
+ $('#figs').innerHTML=['c','s','p'].map(k=>'<div class="fig1"><b class="k-'+k+'">'+(n?Math.round(cnt[k]/n*100):0)+'%</b><span><span class="dot bg-'+k+'"></span> <i>'+V[k].name+'</i><br>'+V[k].tag+' · '+cnt[k]+' review'+(cnt[k]==1?'':'s')+'</span></div>').join('');
  const prod=$('#prod').value.trim()||'this product';
  const o=['c','s','p'].sort((a,b)=>cnt[b]-cnt[a]),top=o[0];
  $('#headline').textContent=!n?'Voice composition':cnt[o[0]]===cnt[o[1]]?prod+': '+V[o[0]].short.toLowerCase()+' and '+V[o[1]].short.toLowerCase()+' voices tie':prod+': '+V[top].short.toLowerCase()+' voices lead';
@@ -409,20 +421,20 @@ function render(){
   const avg=rt.length?(rt.reduce((x,r)=>x+r.rating,0)/rt.length).toFixed(1):'—';
   const f={};g.forEach(r=>new Set(r.a.attrs).forEach(a=>f[a]=(f[a]||0)+1));
   const at=Object.entries(f).sort((a,b)=>b[1]-a[1]).slice(0,6);
-  return '<div class="vcol" style="border-color:var(--'+k+')"><h3>'+V[k].name+'</h3><dl><dt>Reviews</dt><dd>'+g.length+' · mean rating '+avg+'</dd>'+
+  return '<div class="vcol" style="border-color:var(--'+k+')"><h3>'+V[k].name+'<span class="tag">'+V[k].tag+'</span></h3><dl><dt>Reviews</dt><dd>'+g.length+' · mean rating '+avg+'</dd>'+
   (SYN&&SYN[k]?'<dt>Claude’s synthesis</dt><dd class="ai" style="border-color:var(--'+k+')">'+esc(SYN[k])+'</dd>':'')+
   '<dt>Attributes mentioned</dt><dd class="chips">'+(at.length?at.map(([a,c])=>'<span class="chip">'+esc(a)+' '+c+'</span>').join(''):'<span class="cues">none detected</span>')+'</dd>'+
   '<dt>Read these reviews for</dt><dd>'+V[k].read+'</dd><dt>How to respond</dt><dd>'+V[k].reply+'</dd></dl></div>'}).join('')+
   (SYN&&SYN.overall?'<p class="sub" style="grid-column:1/-1"><b>Balance of voices.</b> '+esc(SYN.overall)+'</p>':'');
- $('#filters').innerHTML=[['all','All',n],...['c','s','p','m'].map(k=>[k,V[k].short,cnt[k]])].map(([k,t,c])=>'<button type="button" data-f="'+k+'" aria-pressed="'+(filter===k)+'">'+t+' '+c+'</button>').join('');
+ $('#filters').innerHTML=[['all','All',n],...['c','s','p','m'].map(k=>[k,V[k].short,cnt[k]])].map(([k,t,c])=>'<button type="button" title="'+(V[k]?V[k].tag:'all reviews')+'" data-f="'+k+'" aria-pressed="'+(filter===k)+'">'+t+' '+c+'</button>').join('');
  const show=R.filter(r=>filter==='all'||lab(r)===filter);
  $('#list').innerHTML=show.length?show.map(r=>{
   const L=lab(r),sh=r.a.share,ai=AI&&AI[r.i];
   const why=Object.entries(r.a.why[r.a.top]).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([w,c])=>w+' ×'+c).join(', ');
   return '<article class="rev" id="rev-'+(r.i+1)+'" style="border-left-color:var(--'+L+')"><header><h3>#'+(r.i+1)+(r.title?' · '+esc(r.title):'')+'</h3><div class="row">'+(r.rating!=null?'<span class="cues">'+esc(r.rating)+'/5</span>':'')+
   '<span class="mini" title="Voice shares: communal '+Math.round(sh.c*100)+'%, systemic '+Math.round(sh.s*100)+'%, competitive '+Math.round(sh.p*100)+'%"><span class="bg-c" style="width:'+sh.c*100+'%"></span><span class="bg-s" style="width:'+sh.s*100+'%"></span><span class="bg-p" style="width:'+sh.p*100+'%"></span></span>'+
-  '<span class="badge bg-'+L+'">'+V[L].short+(ai&&ai.sec&&ai.sec!=='none'&&V[ai.sec]?' + '+V[ai.sec].short.toLowerCase():'')+'</span></div></header>'+
-  '<p>'+hl(r)+'</p><div class="cues">'+(r.a.ev?'Detector: communal '+Math.round(sh.c*100)+'% · systemic '+Math.round(sh.s*100)+'% · competitive '+Math.round(sh.p*100)+'%'+(r.a.ev.length?' · strongest evidence: '+esc(r.a.ev.join(', ')):''):'Cue scorer: '+V[r.a.label].short.toLowerCase()+' (C '+Math.round(sh.c*100)+' · S '+Math.round(sh.s*100)+' · P '+Math.round(sh.p*100)+')'+(why?' · strongest cues: '+esc(why):''))+'</div>'+
+  '<button type="button" class="badge bg-'+L+'" data-v="'+(L==='m'?r.a.top:L)+'" title="'+V[L].name+': '+V[L].tag+'. Tap for details.">'+V[L].short+(ai&&ai.sec&&ai.sec!=='none'&&V[ai.sec]?' + '+V[ai.sec].short.toLowerCase():'')+'</button></div></header>'+
+  '<p>'+hl(r)+'</p><div class="cues">'+(r.a.ev?'Voice mix: communal '+Math.round(sh.c*100)+'% · systemic '+Math.round(sh.s*100)+'% · competitive '+Math.round(sh.p*100)+'%'+(r.a.ev.length?' · why: '+esc(r.a.ev.join(', ')):''):'Cue scorer: '+V[r.a.label].short.toLowerCase()+' (C '+Math.round(sh.c*100)+' · S '+Math.round(sh.s*100)+' · P '+Math.round(sh.p*100)+')'+(why?' · strongest cues: '+esc(why):''))+'</div>'+
   (ai?'<div class="why"><b>Claude:</b> '+esc(ai.why||'')+(ai.conf!=null?' <span class="cues">(confidence '+Math.round(ai.conf*100)+'%)</span>':'')+(ai.cues&&ai.cues.length?'<div class="cues">Cues: '+ai.cues.map(c=>'“'+esc(c)+'”').join(' · ')+'</div>':'')+'</div>':'')+
   '<div class="row" style="margin-top:10px"><button type="button" data-draft="'+r.i+'">'+(DR[r.i]?'Redraft reply':'Draft reply')+'</button></div>'+(DR[r.i]?'<div class="reply">'+esc(DR[r.i])+'<div class="row" style="margin-top:8px"><button type="button" data-cpr="'+r.i+'">Copy reply</button></div></div>':'')+'</article>'}).join(''):'<p class="empty">No reviews in this group.</p>';
  plan();
@@ -451,7 +463,7 @@ function plan(){
  const crit=R.filter(neg),q=crit.slice().sort((a,b)=>(a.rating??0)-(b.rating??0)).slice(0,6);
  let r1='<div class="pcard"><h3>1. Respond to reviews</h3><p class="lead">Match each reply to the reviewer’s voice.</p>';
  r1+=q.length?'<h4>Reply first ('+crit.length+' critical)</h4><ul class="q">'+q.map(r=>{const L=voiceOf(r);return '<li style="border-color:var(--'+L+')"><a href="#rev-'+(r.i+1)+'">#'+(r.i+1)+'</a> <span class="cues">'+V[L].short+(r.rating!=null?' · '+esc(r.rating)+'/5':'')+'</span><br><span class="snip">'+esc(cut(r.title||r.text,90))+'</span></li>'}).join('')+'</ul>':'<h4>No critical reviews detected</h4>';
- r1+=['c','s','p'].filter(k=>cnt[k]).map(k=>'<h4 class="k-'+k+'">'+V[k].name+' reviewers ('+cnt[k]+')</h4><ul>'+REPLY[k].map(x=>'<li>'+x+'</li>').join('')+'</ul>').join('')+'<p class="cues">Use “Draft reply” on any review below for a draft in the right register.</p></div>';
+ r1+=['c','s','p'].filter(k=>cnt[k]).map(k=>'<h4 class="k-'+k+'">'+V[k].name+' reviewers ('+cnt[k]+') · '+V[k].tag+'</h4><ul>'+REPLY[k].map(x=>'<li>'+x+'</li>').join('')+'</ul>').join('')+'<p class="cues">Use “Draft reply” on any review below for a draft in the right register.</p></div>';
  T.push('1. RESPOND TO REVIEWS','Reply first: '+(q.map(r=>'#'+(r.i+1)+' ('+V[voiceOf(r)].short+(r.rating!=null?', '+r.rating+'/5':'')+')').join(', ')||'none'),...['c','s','p'].filter(k=>cnt[k]).map(k=>V[k].name+': '+REPLY[k].join(' ')));
  // 2 product
  const sys=cnt.s?g('s'):R,att={};
@@ -479,6 +491,7 @@ function plan(){
 }
 $('#cpplan').addEventListener('click',()=>{navigator.clipboard.writeText(PLAN).then(()=>st('Action plan copied.'),()=>st('Copy was blocked by the browser.'))});
 $('#list').addEventListener('click',async e=>{
+ const bv=e.target.closest('[data-v]');if(bv){showVoice(bv.dataset.v);return}
  const c=e.target.closest('[data-cpr]');if(c){navigator.clipboard.writeText(DR[+c.dataset.cpr]||'').then(()=>{c.textContent='Copied'},()=>{});return}
  const b=e.target.closest('[data-draft]');if(!b)return;const r=R[+b.dataset.draft];const L=voiceOf(r);
  if(!sam&&!key()){DR[r.i]='Reply guide for a '+V[L].short.toLowerCase()+' reviewer:\n• '+REPLY[L].join('\n• ')+(!$('#keybox').hidden?'\n\nAdd an API key under “Claude API key” to get a drafted reply.':'');render();return}
