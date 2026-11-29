@@ -6,7 +6,7 @@ A browser tool that codes the reviewer voice of online reviews: **communal shari
 
 **Use it:** https://pydolbec.com/reviewer-voice-analyzer/
 
-**What kind of reviewer are you?** https://pydolbec.com/reviewer-voice-analyzer/you/ : a self-assessment page. Paste one to three of your reviews and answer eleven questions drawn from Table 2. It shows how you see reviewing (your orientation, from the answers) beside how your reviews read (your voice, from the detector).
+**What kind of reviewer are you?** https://pydolbec.com/reviewer-voice-analyzer/you/ : a self-assessment page. Paste one to three of your reviews and answer eleven questions drawn from Table 2. It shows how you see reviewing (your orientation, from the answers) beside how your reviews read (your voice, from the detector). A “My reviews” bookmark copies your own reviews from Amazon, Google Maps, Tripadvisor or another site: you click each review on the page that lists them.
 
 ## What it does
 - Codes each review with a trained detector (instant, runs in your browser) that combines cue measures from the article's Table 2 with informative words and word pairs. Each label shows its probabilities and the strongest evidence.
@@ -33,4 +33,4 @@ Everything runs in your browser. The site stores nothing and receives nothing.
 ## Files
 - `index.html`: the tool.
 - `detector-v1.json`: the trained detector's weights.
-- `you/index.html`: the self-assessment page (v1; `you/index-v1.html` is its snapshot). It reuses the detector code and weights.
+- `you/index.html`: the self-assessment page (v2; snapshots `you/index-v1.html` and `you/index-v2.html`). It reuses the detector code and weights.

@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<!-- What kind of reviewer are you? Self-assessment page, v2 (2026-11-29): adds the “My reviews” bookmark. Shares detector code (features-v2, detector v1) with the Reviewer Voice Analyzer v8. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What kind of reviewer are you?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121416);--panel:light-dark(#f6f6f4,#1b1e21);--ink:light-dark(#16181b,#e8eaec);--mut:light-dark(#5d636a,#9aa1a8);--line:light-dark(#e2e2de,#2c3034);
+--c:light-dark(#c9503a,#ee8a73);--s:light-dark(#2a6d8c,#72b6d6);--p:light-dark(#a8780c,#e5b545);--m:light-dark(#7b7f86,#8d939a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}.wrap{max-width:1080px;margin:0 auto}
+h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px)}h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:12px}h3{font-size:21px}
+.sub{color:var(--mut);max-width:70ch;margin:8px 0 0}
+a{color:inherit}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+label{font-size:14px;font-weight:500;display:block;margin:0 0 6px}
+input[type=text],input[type=password],textarea{width:100%;font:16px/1.45 inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+textarea{min-height:150px;resize:vertical;font-size:15px}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:500 15px/1 inherit;font-family:inherit;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,.opt:focus-within{outline:3px solid var(--s);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.lnk{all:unset;cursor:pointer;text-decoration:underline;color:inherit}.lnk:focus-visible{outline:2px solid var(--s)}
+.voices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.vcard{border:1px solid var(--line);border-top:5px solid;border-radius:10px;padding:14px 16px;background:var(--bg);font-size:14px}
+.vcard h3{font-size:20px}.vcard .tagline{font-weight:600;margin:2px 0 8px}
+.vcard blockquote{margin:8px 0;padding:6px 10px;border-left:3px solid var(--line);font-style:italic}
+.vcard dl{margin:0}.vcard dt{font-size:12px;color:var(--mut);margin-top:6px}.vcard dd{margin:0}
+.k-c{color:var(--c)}.k-s{color:var(--s)}.k-p{color:var(--p)}.k-m{color:var(--m)}
+.bg-c{background:var(--c)}.bg-s{background:var(--s)}.bg-p{background:var(--p)}.bg-m{background:var(--m)}
+.dot{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:4px 0 12px}
+.seg label{margin:0;display:flex;align-items:center;gap:6px;padding:0 14px;min-height:44px;cursor:pointer;font-weight:500}
+.seg label:has(input:checked){background:var(--ink);color:var(--bg)}.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:focus-within{outline:3px solid var(--s);outline-offset:-3px}
+.prompt{border-left:4px solid var(--s);padding:6px 12px;margin:0 0 14px;font-size:15px}
+.slot{margin-bottom:16px}.slot .row{justify-content:space-between}
+fieldset{border:0;margin:0 0 22px;padding:0}
+legend{font-weight:600;font-size:17px;padding:0;margin-bottom:8px}
+legend small{display:block;font-weight:400;font-size:13px;color:var(--mut);margin-bottom:2px;letter-spacing:.02em;text-transform:uppercase}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;font-weight:400;font-size:15px;margin:0;background:var(--bg)}
+.opt input{margin:4px 0 0;accent-color:var(--ink);flex:none;width:18px;height:18px}
+.opt:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.opt.none{color:var(--mut);font-size:14px}
+fieldset.miss legend{color:var(--c)}
+.progress{font-size:14px;color:var(--mut)}
+.status{font-size:14px;color:var(--mut);min-height:22px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:18px}
+.strip{display:flex;height:clamp(48px,7vw,72px);border-radius:8px;overflow:hidden;margin:8px 0 14px;background:var(--line)}
+.strip div{transition:width .5s ease}
+@media(prefers-reduced-motion:reduce){.strip div{transition:none}}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fig1 b{display:block;font:600 clamp(28px,4vw,40px)/1 Newsreader,serif}.fig1 span{font-size:13px;color:var(--mut)}
+.panel-h{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:0}
+.panel-d{font:600 22px/1.2 Newsreader,serif;margin:4px 0 0}
+.note{border-left:4px solid var(--m);padding:8px 14px;margin:22px 0 0;max-width:75ch;font-size:16px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}th{font-weight:600}
+.scroll{overflow-x:auto}
+.rev{border:1px solid var(--line);border-left:6px solid var(--m);border-radius:8px;padding:12px 16px;margin-bottom:12px}
+.rev header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.rev h3{font-size:18px}.rev p{margin:8px 0;max-width:80ch;white-space:pre-wrap}
+.badge{font-size:13px;font-weight:600;color:#fff;border-radius:5px;padding:3px 8px;white-space:nowrap}
+.mini{display:flex;height:6px;border-radius:3px;overflow:hidden;width:120px;background:var(--line)}
+.cues{font-size:13px;color:var(--mut)}
+.why{font-size:14px;margin-top:6px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.cols ul{padding-left:1.1em;margin:6px 0 0}.cols li{margin-bottom:8px}
+details{border-top:1px solid var(--line);padding-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.res-actions{margin-top:26px}
+.steps{max-width:80ch;padding-left:1.3em;margin:10px 0}.steps li{margin-bottom:12px}
+a.btn{font:500 15px/1 inherit;font-family:inherit;min-height:44px;padding:0 16px;border-radius:8px;display:inline-flex;align-items:center;text-decoration:none;margin:4px 6px 4px 4px;cursor:grab;background:var(--s);border:1px solid var(--s);color:#fff}
+a.btn:focus-visible{outline:3px solid var(--s);outline-offset:2px}
+canvas{display:none}
+@media(max-width:860px){.voices,.two,.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.figs{gap:6px}.fig1 b{font-size:28px}table{font-size:13px}.seg{display:flex}.seg label{flex:1;justify-content:center;padding:0 8px;text-align:center;line-height:1.2}}
+</style></head><body>
+
+<section class="band"><div class="wrap">
+<p class="sub" style="margin:0 0 10px"><a href="https://pydolbec.com/reviewer-voice-analyzer/">← Reviewer voice analyzer</a></p>
+<h1>What kind of reviewer are you?</h1>
+<p class="sub">People write online reviews in three distinct ways: communal sharing, systemic evaluation and competitive punditry. Each way comes with its own idea of what reviews are for, and each shows in how a review is written. Add one to three of your reviews, answer eleven questions, and see where you sit. Built on de Kerviler, Demangeot and Dolbec (2025), “Why and How Consumers Perform Online Reviewing Differently,” <i>Journal of Consumer Research</i>, 51(6), 1209–1226.</p>
+<p class="sub"><b>Private by design.</b> Everything runs in your browser. This page stores nothing and sends nothing to any server. The optional deep read with Claude goes only through your own Claude account or API key.</p>
+<div class="voices" id="voices" aria-label="The three kinds of reviewers"></div>
+</div></section>
+
+<section class="band" style="border-top:1px solid var(--line)"><div class="wrap">
+<h2>1. Your reviews</h2>
+<p class="sub" style="margin-top:0">Your reviews show your voice: how you write. The questions in part 2 show your reasons. Readers only ever see the first.</p>
+<div class="seg" role="radiogroup" aria-label="Where your reviews come from" style="margin-top:14px">
+ <label><input type="radio" name="mode" value="past" checked> Reviews I have posted</label>
+ <label><input type="radio" name="mode" value="now"> A review I write now</label>
+</div>
+<p class="prompt" id="prompt" hidden>Think of something you bought in the past few months. Write the review you would post about it, the way you usually would. Three sentences or more work best.</p>
+<div id="slots"></div>
+<div class="row"><button type="button" id="add">Add another review</button><span class="hint" id="addhint" style="margin:0"></span></div>
+<p class="hint">Paste the title too, if your review had one. Reviews under 20 words give only a rough reading. The detector reads English only.</p>
+<details id="bmbox" style="margin-top:18px"><summary>Copy your reviews from Amazon, Google Maps, Tripadvisor or another site</summary>
+<ol class="steps">
+ <li><b>Install once.</b> Drag this button to your bookmarks bar: <a class="btn pri" id="bm" href="#">My reviews</a> <button type="button" id="bmc">Copy bookmark code</button><span class="hint" style="display:block">If dragging does not work, copy the code and create a bookmark whose address is that code. Works in desktop browsers.</span></li>
+ <li><b>Open the page that lists your reviews,</b> signed in: for example your public profile on Amazon or Tripadvisor, or your contributions in Google Maps. Click “Read more” on any shortened review so its full text shows.</li>
+ <li><b>Click the bookmark, then click up to three of your reviews.</b> A frame shows what the next click will pick. If a pick catches only part of a review, use <i>Wider</i> in the panel. To click a site’s own links, use <i>Pause picking</i>.</li>
+ <li><b>Copy and paste.</b> Click <i>Copy</i> in the panel, come back here and paste into Review 1. The reviews are split into the review boxes, with their titles.</li>
+</ol>
+<p class="hint">The bookmark reads only the reviews you click, in your own browser, and sends them nowhere. It finds review titles on Amazon; elsewhere, type the title if you want it read.</p>
+<p class="status" id="bst" role="status"></p>
+</details>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+<h2>2. How you review</h2>
+<p class="sub" style="margin-top:0">For each question, pick the statement closest to you. Any choice is fine; pick “None of these” when none fits.</p>
+<form id="quiz" style="margin-top:22px"></form>
+<div class="row"><button class="pri" type="button" id="go">See my profile</button><span class="progress" id="prog"></span></div>
+<p class="status" id="st" role="status"></p>
+</div></section>
+
+<section class="band" id="res" hidden><div class="wrap">
+<h2 id="headline">Your reviewer profile</h2>
+<div class="two">
+ <div class="card"><p class="panel-h">How you see reviewing · your answers</p><p class="panel-d" id="o-dom"></p><div class="strip" id="o-strip"></div><div class="figs" id="o-figs"></div></div>
+ <div class="card"><p class="panel-h">How your reviews read · the detector</p><p class="panel-d" id="v-dom"></p><div class="strip" id="v-strip"></div><div class="figs" id="v-figs"></div></div>
+</div>
+<p class="note" id="match"></p>
+
+<div id="o-sec" style="margin-top:36px">
+<h3>What your answers say</h3>
+<p class="sub" id="o-sum" style="color:var(--ink)"></p>
+<div class="scroll" style="margin-top:14px"><table><thead><tr><th>In the paper</th><th>Your answers lean</th></tr></thead><tbody id="o-table"></tbody></table></div>
+</div>
+
+<div id="v-sec" style="margin-top:36px">
+<h3>Your reviews, one by one</h3>
+<p class="cues" style="margin:6px 0 12px">Shares come from the trained detector. A review counts as mixed when its two largest shares are within 15 points.</p>
+<div id="v-list"></div>
+</div>
+
+<div style="margin-top:36px">
+<h3 id="come-h">How your reviews come across</h3>
+<div class="cols" id="come" style="margin-top:12px"></div>
+</div>
+
+<div style="margin-top:36px">
+<h3>Tips</h3>
+<div class="cols" id="tips" style="margin-top:12px"></div>
+</div>
+
+<div class="row res-actions">
+ <button type="button" class="pri" id="card">Download result card</button>
+ <button type="button" id="ai">Deep read with Claude</button>
+ <button type="button" id="again">Start over</button>
+</div>
+<p class="status" id="st2" role="status"></p>
+<details id="keybox" hidden><summary>Claude API key (for the deep read)</summary>
+ <label for="key">Anthropic API key</label>
+ <input type="password" id="key" autocomplete="off" placeholder="sk-ant-...">
+ <label style="font-weight:400;display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="keep"> Remember on this device</label>
+ <p class="hint">The deep read calls Anthropic’s API from your browser with your own key; usage is billed to your Anthropic account. The key goes only to api.anthropic.com and is never sent to this site. Get one at console.anthropic.com.</p>
+</details>
+<canvas id="cv" width="1200" height="630" aria-hidden="true"></canvas>
+</div></section>
+
+<section class="band"><div class="wrap">
+<details><summary>About this page: method and limits</summary>
+<p class="sub"><b>Two measures.</b> In the paper, a <i>reviewing orientation</i> is a cultural model a reviewer holds: a guiding metaphor, driving values, a reviewer identity, a view of the pool of reviews and an impetus to review. A <i>reviewer voice</i> is how one review is written. The questions reach your orientation; your reviews show your voice. The page keeps the two apart because they can differ, and readers and brands only see the voice.</p>
+<p class="sub"><b>Questions.</b> Ten questions, two per element of the orientation, plus one on how often you review. Each statement was written from Table 2 of the paper. Your orientation shares are the proportions of your answers that go to each orientation; “None of these” counts toward none. The statements are shown in a different order each visit. The questions have not been validated as a measurement scale: read the result as a description of how you answered.</p>
+<p class="sub"><b>Voice.</b> Each review is coded by the trained detector of the Reviewer voice analyzer: a logistic model combining about 30 cue measures from Table 2 with the 3,000 most informative words and word pairs, trained on 1,332 English Amazon reviews where two LLM coders (Claude Sonnet and GPT-6) agreed. It agrees with those labels at kappa 0.57 in cross-validation and 0.59 on product categories left out of training, and it is weakest on competitive reviews. These figures measure agreement with LLM coders, not with expert human coding. Your voice profile is the average of your reviews’ shares.</p>
+<p class="sub"><b>Shared cues.</b> Exclamation marks, capitals, superlatives and exaggeration appear in both communal and competitive reviews, so they never decide between those two voices.</p>
+<p class="sub"><b>Ideal types.</b> The three orientations are ideal types identified on TripAdvisor, Amazon, Google and similar platforms. Most people blend them, which is why the page shows shares and names a blend when two orientations are close.</p>
+<p class="sub"><b>Deep read.</b> Opened in Claude, it runs on your own Claude account and uses your Claude usage. Elsewhere, it uses an Anthropic API key you enter. Either way it sends your reviews, and only your reviews, to Claude with the codebook used to validate the detector.</p>
+</details>
+</div></section>
+
+<script>
+{
+// Reviewer-voice features, v2: 'recommend' separated from systemic closers; emphasis split by reader address (p. 1218, 1222). Same code runs in Node (model fitting) and in the browser tool.
+// Each feature is a rate per 100 words unless noted. Input: title, text.
+const FX = (() => {
+  const W = s => s.split('|');
+  const L = {
+    fp1: W("i|me|my|mine|myself|i'm|i've|i'd|i'll|im|ive"),
+    fp2: W("we|us|our|ours|ourselves|we're|we've|we'd|we'll"),
+    sp: W("you|your|yours|yourself|you're|you've|you'll|you'd|u|ya"),
+    it3: W("it|its|it's|this|these|they|them|their|product|item"),
+    pastAux: W("was|were|had|did|got|went|came|took|bought|ordered|received|arrived|tried|used|made|said|found|thought|felt|gave|put|kept|wanted|needed|decided|returned|noticed|started|stopped|broke|lasted"),
+    presAux: W("is|are|am|has|does|works|fits|looks|feels|holds|seems|comes|stays|runs|keeps|makes|sounds"),
+    emo: W("love|loved|loves|hate|hated|amazing|awesome|awful|terrible|horrible|disappointed|disappointing|happy|thrilled|excited|annoyed|frustrated|frustrating|angry|upset|sad|sadly|unfortunately|honestly|wow|omg|lol|ugh|yay|ecstatic|delighted|obsessed|cried|scared|worried|relieved|glad|blessed|regret"),
+    ctx: W("husband|wife|kids|kid|son|daughter|family|friend|friends|mom|dad|mother|father|boyfriend|girlfriend|partner|grandson|granddaughter|baby|wedding|birthday|christmas|gift|vacation|trip|holiday|anniversary|work|job|garage|car|truck|house|home|kitchen|church|school|gig|band|teacher|student"),
+    narr: W("then|after|before|when|later|until|once|first|finally|eventually|yesterday|today|now|again|since|ago|week|weeks|month|months|day|days|year|years"),
+    attr: W("quality|price|value|size|fit|fits|material|materials|color|colour|design|build|durability|durable|sturdy|weight|length|width|comfort|comfortable|battery|sound|tone|smell|scent|texture|finish|packaging|instructions|installation|assembly|warranty|cost|construction|stitching|sole|strap|clasp|blade|motor|power|noise|capacity|cord|plastic|metal|steel|leather|fabric|cotton"),
+    hedge: W("but|however|although|though|overall|slightly|somewhat|fairly|pretty|decent|ok|okay|average|adequate|acceptable|reasonable|minor|otherwise|except|only|bit|little|mostly"),
+    closer: W("good value|great value|as described|as advertised|as expected|works as|does the job|does what|worth it|worth the|no complaints|well made|well done|good product|great product"),
+    recommend: W("recommend|recommended|recommends|recommending|would buy again|buy again|five stars|5 stars"),
+    superl: W("best|worst|ever|absolutely|totally|completely|perfect|perfectly|amazing|incredible|must|must-have|hands down|by far|game changer|the only|never again|stay away|waste|trust me|period|seriously|literally"),
+    expert: W("as a|as an|as someone|years of|i've owned|i have owned|i've used|i have used|i've tried|i have tried|i've had|professional|mechanic|contractor|musician|guitarist|stylist|technician|electrician|plumber|compared to|unlike|other brands|other models|than the|than my|previous|upgrade|vs|versus"),
+    target: W("if you|for anyone|for those|for people|for beginners|for kids|for women|for men|great for|perfect for|ideal for|good for|recommend for|anyone who|anyone looking|you'll|you will|you need|you want|you can"),
+    imper: W("buy|get|don't|do not|avoid|skip|save|try|check|make sure|go|grab|order|trust|keep|use|read|look|beware|stay|spend|consider|invest|pass|return|choose|pick|wear|wash|install|remember|note")
+  };
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const RX = {};
+  for (const k in L) RX[k] = new RegExp("(?<![\\w'])(" + L[k].sort((a, b) => b.length - a.length).map(esc).join('|') + ")(?![\\w'])", 'gi');
+  const IMP = new RegExp("(?:^|[.!?:;]\\s+|\\n\\s*)(" + L.imper.map(esc).join('|') + ")(?![\\w'])", 'gi');
+  const cnt = (re, t) => { re.lastIndex = 0; let n = 0; while (re.exec(t)) n++; return n; };
+  const NAMES = ['fp1', 'fp2', 'sp', 'it3', 'pastAux', 'edPast', 'presAux', 'emo', 'ctx', 'narr', 'attr', 'hedge', 'closer', 'superl', 'expert', 'target',
+    'recommend', 'emphasis', 'emphasisReader', 'imperStart', 'excl', 'quest', 'caps', 'digits', 'avgSentLen', 'fragShare', 'iStartShare', 'logWords', 'titleWords', 'titleExcl', 'titleCaps', 'titleYou', 'titleSuperl'];
+  function features(title, text) {
+    const t = String(text || '').replace(/[‘’]/g, "'");
+    const ti = String(title || '').replace(/[‘’]/g, "'");
+    const words = t.match(/[A-Za-z']+/g) || [];
+    const nw = Math.max(words.length, 1), per = 100 / nw;
+    const sents = t.split(/(?<=[.!?])\s+|\n+/).map(s => s.trim()).filter(s => /[A-Za-z]/.test(s));
+    const ns = Math.max(sents.length, 1);
+    const f = {};
+    for (const k of ['fp1', 'fp2', 'sp', 'it3', 'pastAux', 'presAux', 'emo', 'ctx', 'narr', 'attr', 'hedge', 'closer', 'recommend', 'superl', 'expert', 'target']) f[k] = cnt(RX[k], t) * per;
+    f.edPast = words.filter(w => w.length > 4 && /ed$/i.test(w) && !/^(need|feed|speed|seed|bleed|breed|indeed|exceed|proceed|succeed|bed|red|shed)$/i.test(w)).length * per;
+    f.imperStart = cnt(IMP, t) * per;
+    f.excl = (t.match(/!/g) || []).length * per;
+    f.quest = (t.match(/\?/g) || []).length * per;
+    f.caps = words.filter(w => w.length >= 3 && w === w.toUpperCase() && /[A-Z]/.test(w)).length * per;
+    f.digits = (t.match(/\d+/g) || []).length * per;
+    f.avgSentLen = Math.min(nw / ns, 60);
+    f.fragShare = sents.filter(s => s.split(/\s+/).length <= 6 && !/\b(i|we|you|my|our)\b/i.test(s)).length / ns;
+    f.iStartShare = sents.filter(s => /^(i|we|my|our)\b/i.test(s)).length / ns;
+    f.logWords = Math.log(nw);
+    // emphasis is shared by communal and competitive voices; it counts toward reader focus only with reader address
+    f.emphasis = f.excl + f.caps + f.superl;
+    const reader = (f.sp + f.imperStart + f.target) > 0 ? 1 : 0;
+    f.emphasisReader = f.emphasis * reader;
+    const tw = ti.match(/[A-Za-z']+/g) || [];
+    f.titleWords = Math.min(tw.length, 20);
+    f.titleExcl = /!/.test(ti) ? 1 : 0;
+    f.titleCaps = tw.some(w => w.length >= 3 && w === w.toUpperCase()) ? 1 : 0;
+    f.titleYou = /\b(you|your)\b/i.test(ti) ? 1 : 0;
+    f.titleSuperl = cnt(RX.superl, ti) > 0 ? 1 : 0;
+    return NAMES.map(n => +f[n].toFixed(4));
+  }
+  return { features, NAMES };
+})();
+if (typeof module !== 'undefined') module.exports = FX;
+
+// Reviewer-voice detector v1: TF-IDF (1-2 grams, binary) + cue features (features-v2), multinomial logistic regression.
+// Requires FX (features-v2.js) and a model object (detector-v1.json).
+function makeDetector(M, FX) {
+  const TOK = /[\p{L}\p{N}_]+(?:'+[\p{L}\p{N}_]+)*/gu;
+  return function detect(title, text) {
+    const doc = ((title || '') + ' . ' + (text || '')).toLowerCase();
+    const toks = doc.match(TOK) || [];
+    const terms = new Set(toks);
+    for (let i = 0; i + 1 < toks.length; i++) terms.add(toks[i] + ' ' + toks[i + 1]);
+    const hits = [];
+    let norm = 0;
+    for (const t of terms) { const e = M.vocab[t]; if (e) { hits.push([t, e]); norm += e[0] * e[0]; } }
+    norm = Math.sqrt(norm) || 1;
+    const s = M.intercept.slice();
+    const termContrib = [];
+    for (const [t, e] of hits) { const w = e[0] / norm; for (let c = 0; c < 3; c++) s[c] += w * e[1][c]; termContrib.push([t, e[1].map(x => x * w / (M.temperature || 1))]); }
+    const f = FX.features(title, text);
+    const cueContrib = [];
+    for (let j = 0; j < f.length; j++) {
+      const z = (f[j] - M.cue_mu[j]) / M.cue_sd[j] * M.cue_weight;
+      for (let c = 0; c < 3; c++) s[c] += z * M.cue_coef[c][j];
+      cueContrib.push([M.cue_names[j], [0, 1, 2].map(c => z * M.cue_coef[c][j] / (M.temperature || 1)), z]);
+    }
+    const T = M.temperature || 1; for (let c = 0; c < 3; c++) s[c] /= T;
+    const mx = Math.max(...s), ex = s.map(x => Math.exp(x - mx)), sum = ex.reduce((a, b) => a + b, 0);
+    const p = ex.map(x => x / sum);
+    return { p, terms: termContrib, cues: cueContrib };
+  };
+}
+if (typeof module !== 'undefined') module.exports = makeDetector;
+
+const PLAIN={fp1:['speaks as “I”','rarely says “I”'],fp2:['speaks as “we”','rarely says “we”'],sp:['speaks to the reader (“you”)','does not address the reader'],it3:['talks about “it” and “this”','rarely says “it” or “this”'],pastAux:['tells it in the past','little past tense'],edPast:['tells it in the past','little past tense'],presAux:['describes in the present','little present tense'],emo:['shares feelings','no feelings expressed'],ctx:['mentions people and occasions','no personal context'],narr:['tells it as a sequence of events','no sequence of events'],attr:['lists features','few features discussed'],hedge:['weighs pros and cons','no weighing of pros and cons'],closer:['closes with a short verdict','no closing verdict'],recommend:['recommends','no recommendation'],superl:['uses superlatives','no superlatives'],expert:['claims expertise or compares products','no expertise or comparisons'],target:['names who it suits','does not say who it suits'],emphasis:['emphatic','calm tone'],emphasisReader:['emphatic toward the reader',''],imperStart:['gives instructions','no instructions'],excl:['exclamation marks','no exclamation marks'],quest:['asks questions',''],caps:['capitals for emphasis',''],digits:['gives numbers','no numbers'],avgSentLen:['long sentences','short sentences'],fragShare:['clipped phrases without verbs','full sentences'],iStartShare:['sentences start with “I” or “we”','sentences rarely start with “I” or “we”'],logWords:['long review','short review'],titleWords:['long title','short title'],titleExcl:['exclaiming title','calm title'],titleCaps:['capitals in the title',''],titleYou:['title speaks to the reader',''],titleSuperl:['superlative in the title','']};
+
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const V={
+ c:{name:'Communal sharing',short:'Communal',tag:'tells what happened to them',who:'A fellow customer sharing an experience',ex:'“We took it camping and my husband made coffee every morning. The handle got hot and I burned my finger!”',signs:'“I” and “we”, past tense, a story, feelings',use:'The experience and emotions behind satisfaction',genre:'Personal account',read:'The emotional and experiential side of using the product: the moments, settings and feelings behind satisfaction or disappointment. Useful for campaigns and customer-experience design.',reply:'Reply personally and empathize with the experience. Thank them for sharing, apologize sincerely when warranted, and acknowledge the value of their story for other buyers.'},
+ s:{name:'Systemic evaluation',short:'Systemic',tag:'rates the product, feature by feature',who:'A fair evaluator adding to the overall score',ex:'“Sturdy build. Holds 6 cups. Base a bit narrow for large burners. Fair price.”',signs:'Present tense, short statements about features, pros and cons, even tone',use:'What to fix or keep',genre:'Evaluative report',read:'Attribute-level strengths and weaknesses, and the range of attributes buyers check. Use it to rank fixes and product improvements.',reply:'Write a reply that addresses all reviewers at once. Answer the specific issue with objective evidence and outline the steps planned to fix its cause.'},
+ p:{name:'Competitive punditry',short:'Competitive',tag:'tells you what to buy',who:'An expert guiding future buyers',ex:'“Skip the steel models. Use a medium grind, never tamp. Perfect for small kitchens.”',signs:'“You”, instructions, comparisons, tips, verdicts',use:'Positioning, target buyers, influencers',genre:'Authoritative guide',read:'How the product ranks within its category, which segments it suits, emerging trends and unmet expectations. Also flags reviewers with an audience.',reply:'Recognize their expertise. Consider early-access or co-creation offers, and move disputes offline, since these reviewers may use their audience for leverage.'},
+ m:{name:'Mixed',short:'Mixed',tag:'two voices in similar measure'}};
+const CB=[['Guiding metaphor','Consumer collective','System','Attention economy'],['Driving values','Kinship and solidarity','Objectivity and fairness','Competition and merit'],['Reviewer identity','Ordinary consumer','Fair evaluator','Authoritative expert'],['Pool of reviews seen as','Commons','Self-correcting machine','Marketplace of content'],['Impetus to review','Unusual experience','Duty toward the system','Influence and recognition'],['Genre','Personal account','Evaluative report','Authoritative guide'],['Function','Narrative','Expository','Instructive'],['Focus','The reviewer','Product and service features','The reader as future consumer'],['Text form','Step-by-step account','Descriptions, lists, arguments about attributes','Categorizations, selective details, exhortations'],['Linguistic cues','Past tense, first person, actions, vivid experiential language, spontaneous tone','Present tense, third person, sparse syntax, matter-of-fact, even tone, little emotion','Strategic tenses and persons, imperatives, capitals, impressionistic language, assertive tone']];
+const K=['c','s','p'];
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+$('#voices').innerHTML=K.map(k=>'<article class="vcard" style="border-top-color:var(--'+k+')"><h3 class="k-'+k+'">'+V[k].name+'</h3><div class="tagline">'+cap(V[k].tag)+'</div><dl><dt>Who is talking</dt><dd>'+V[k].who+'</dd><dt>Example</dt><dd><blockquote>'+V[k].ex+'</blockquote></dd><dt>How to spot it</dt><dd>'+V[k].signs+'</dd></dl></article>').join('');
+
+// ---------- Questions (drafted from Table 2; wording approved 2026-11-29) ----------
+const ITEMS=[
+ {el:0,q:'When I picture all the reviews of a product, I see…',o:{c:'customers swapping stories with each other',s:'a scoring system that adds up to a fair average',p:'a crowded stage where reviews compete for attention'}},
+ {el:0,q:'Review sites work best when…',o:{c:'customers look out for one another',s:'every buyer rates honestly, so the average comes out right',p:'the most useful reviews rise to the top'}},
+ {el:1,q:'A good review is above all…',o:{c:'honest about what it was like',s:'balanced and fair to the product',p:'more useful than the others on the page'}},
+ {el:1,q:'What bothers me most in other reviews:',o:{c:'they leave out what actually happened',s:'they rate unfairly, such as one star for a late delivery',p:'they say nothing a buyer can act on'}},
+ {el:2,q:'When I write a review, I write as…',o:{c:'one customer among many',s:'an impartial evaluator',p:'someone who knows this kind of product well'}},
+ {el:2,q:'The reader I picture is…',o:{c:'someone like me who might go through the same thing',s:'anyone checking whether the product does what it promises',p:'a buyer who wants to know what to pick'}},
+ {el:3,q:'If my review gets buried among thousands…',o:{c:'that’s fine, it’s part of what we all share',s:'that’s fine, it still counts toward the average',p:'that’s disappointing, I want it read'}},
+ {el:3,q:'Bad or fake reviews…',o:{c:'hurt fellow customers',s:'get evened out once enough people rate',p:'lose out to better reviews'}},
+ {el:4,q:'I usually write a review when…',o:{c:'something unusual happened, good or bad',s:'I’ve used something long enough to rate it; rating is part of buying',p:'I have something to say that others haven’t'}},
+ {el:4,q:'What makes reviewing worth it for me:',o:{c:'sparing someone what happened to me, or sharing a good surprise',s:'keeping ratings accurate',p:'helpful votes, followers, a reviewer rank'}},
+ {el:5,q:'How often I review:',o:{c:'now and then',s:'after most purchases',p:'regularly, under a profile people recognise'}}
+];
+const ELN=['Guiding metaphor','Driving values','Reviewer identity','Pool of reviews seen as','Impetus to review','How often you review'];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+$('#quiz').innerHTML=ITEMS.map((it,i)=>'<fieldset id="f'+i+'"><legend><small>'+(i+1)+' of '+ITEMS.length+' · '+ELN[it.el]+'</small>'+esc(it.q)+'</legend><div class="opts">'+
+ shuffle(K.slice()).map(k=>'<label class="opt"><input type="radio" name="q'+i+'" value="'+k+'"><span>'+esc(cap(it.o[k]))+'</span></label>').join('')+
+ '<label class="opt none"><input type="radio" name="q'+i+'" value="n"><span>None of these</span></label></div></fieldset>').join('');
+const answers=()=>ITEMS.map((_,i)=>{const x=$('input[name=q'+i+']:checked');return x?x.value:null});
+const prog=()=>{const a=answers(),n=a.filter(Boolean).length;$('#prog').textContent=n+' of '+ITEMS.length+' answered'};
+$('#quiz').addEventListener('change',e=>{const f=e.target.closest('fieldset');if(f)f.classList.remove('miss');prog()});prog();
+
+// ---------- Review slots ----------
+let nSlots=0;
+function addSlot(){if(nSlots>=3)return;const i=nSlots++;const d=document.createElement('div');d.className='slot card';
+ d.innerHTML='<div class="row"><label for="t'+i+'" style="margin:0">Review '+(i+1)+'</label>'+(i?'<button type="button" class="lnk" data-rm="'+i+'">Remove</button>':'')+'</div>'+
+ '<input type="text" id="t'+i+'" placeholder="Title (optional)" style="margin:8px 0">'+
+ '<textarea id="r'+i+'" placeholder="Paste or write the review here" aria-label="Review '+(i+1)+' text"></textarea><p class="hint" id="w'+i+'" style="margin-bottom:0"></p>';
+ $('#slots').appendChild(d);$('#add').hidden=nSlots>=3;$('#addhint').textContent=nSlots>=3?'':'Up to three.'}
+$('#slots').addEventListener('input',e=>{const m=e.target.id.match(/^r(\d)$/);if(m){const n=(e.target.value.match(/[A-Za-z']+/g)||[]).length;$('#w'+m[1]).textContent=n?n+' words'+(n<20?' · a rough reading at this length':''):''}});
+$('#slots').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const vals=reviews(true).filter((_,j)=>j!=b.dataset.rm);$('#slots').innerHTML='';nSlots=0;vals.forEach((r,j)=>{addSlot();$('#t'+j).value=r.title;$('#r'+j).value=r.text;$('#r'+j).dispatchEvent(new Event('input',{bubbles:true}))});if(!nSlots)addSlot()});
+$('#add').addEventListener('click',()=>{addSlot();$('#r'+(nSlots-1)).focus()});
+addSlot();
+function reviews(all){const o=[];for(let i=0;i<nSlots;i++){const t=($('#t'+i).value||'').trim(),x=($('#r'+i).value||'').trim();if(all||x.split(/\s+/).filter(Boolean).length>=5)o.push({title:t,text:x})}return o}
+// ---------- Bookmark: pick your own reviews on a review site ----------
+function parseBlock(b){
+  let s=b.trim(),rating=null,title='';
+  let m=s.match(/^\[(\d(?:\.\d)?)\]\s*/)||s.match(/^(?:rating|stars?)\s*[:=]\s*(\d(?:\.\d)?)\s*\n?/i)||s.match(/^(\d(?:\.\d)?)\s*(?:★|stars?|\/5)\s*/i);
+  if(m){rating=+m[1];s=s.slice(m[0].length)}
+  m=s.match(/^title\s*:\s*(.+)\n/i);if(m){title=m[1].trim();s=s.slice(m[0].length)}
+  return {rating,title,text:s.trim()};
+}
+function parsePaste(t){
+  let product=null;const pm=t.match(/^\s*Product:\s*(.+)\n(\s*-{3,}\s*\n)?/i);
+  if(pm){product=pm[1].trim();t=t.slice(pm[0].length)}
+  parsePaste.product=product;
+  const parts=/^\s*-{3,}\s*$/m.test(t)?t.split(/^\s*-{3,}\s*$/m):t.split(/\n\s*\n/);
+  return parts.map(parseBlock).filter(r=>r.text.length>3);
+}
+const BM="(()=>{\nconst d=document,W=window,ID='rvyou-p';\nif(d.getElementById(ID)){d.getElementById(ID).remove();return}\nconst words=t=>(t.match(/[A-Za-z\u00c0-\u024f']+/g)||[]).length;\nconst clean=t=>String(t||'').replace(/\u00a0/g,' ').replace(/[ \\t]+\\n/g,'\\n').replace(/\\n{3,}/g,'\\n\\n').replace(/\\s*(Read more|See more|Show more|Lire la suite)\\s*$/i,'').replace(/\\n\\s*(More|Plus)\\s*$/i,'').trim();\nconst tx=e=>e?clean(e.innerText):'';\nconst panelHas=e=>e&&e.closest&&e.closest('#'+ID);\n// Known markup first (Amazon review cards), then the smallest block around the pointer with enough text.\nfunction pick(t){\n if(!t||t.nodeType!==1||panelHas(t))return null;\n const az=t.closest('[data-hook=\"review\"],[id^=\"customer_review\"]');\n if(az){const b=az.querySelector('[data-hook=\"review-body\"]');const tt=az.querySelector('[data-hook=\"review-title\"]');let title='';\n  if(tt){const sp=[...tt.querySelectorAll('span')].filter(s=>!s.closest('.a-icon-alt')&&!s.classList.contains('a-icon-alt')&&tx(s));title=tx(sp.length?sp[sp.length-1]:tt)}\n  if(b&&tx(b))return {el:az,box:b,title,text:tx(b)}}\n let e=t;while(e&&e!==d.body&&words(tx(e))<12)e=e.parentElement;\n if(!e||e===d.body||words(tx(e))>1500)return null;\n return {el:e,box:e,title:'',text:tx(e)};\n}\nconst picks=[];let on=true,cur=null;\nconst hov=d.createElement('div');hov.style.cssText='position:fixed;z-index:2147483646;pointer-events:none;border:3px solid #2a6d8c;background:rgba(42,109,140,.08);border-radius:6px;display:none';\nconst p=d.createElement('div');p.id=ID;\np.style.cssText='position:fixed;z-index:2147483647;top:16px;right:16px;background:#fff;color:#111;border:2px solid #2a6d8c;border-radius:10px;padding:14px 16px;font:14px/1.45 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25);width:330px;max-height:90vh;overflow:auto;text-align:left';\nconst el=(t,c,s)=>{const x=d.createElement(t);if(c)x.textContent=c;if(s)x.style.cssText=s;return x};\nconst B=(t,f,pri)=>{const x=el('button',t,'margin:0 6px 6px 0;padding:7px 11px;border-radius:6px;cursor:pointer;font:inherit;border:1px solid #2a6d8c;'+(pri?'background:#2a6d8c;color:#fff':'background:#fff;color:#2a6d8c'));x.type='button';x.onclick=f;return x};\nconst msg=el('div','','margin:6px 0 10px'),list=el('div'),row=el('div','','margin-top:6px');\nconst out=()=>picks.map(r=>(r.title?'Title: '+r.title+'\\n':'')+r.text.slice(0,6000)).join('\\n---\\n');\nconst cp=B('',()=>{const o=out(),done=()=>{cp.textContent='Copied: paste into Review 1'};const fb=()=>{const t=d.createElement('textarea');t.value=o;d.body.appendChild(t);t.select();try{d.execCommand('copy');done()}catch(e){cp.textContent='Copy blocked'}t.remove()};navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(o).then(done,fb):fb()},1);\nconst tog=B('',()=>{on=!on;hov.style.display='none';refresh()});\nfunction refresh(){\n cp.textContent='Copy '+picks.length+' review'+(picks.length==1?'':'s');cp.disabled=!picks.length;cp.style.opacity=picks.length?1:.5;\n tog.textContent=on?'Pause picking':'Resume picking';\n msg.textContent=on?(picks.length<3?'Click one of your reviews. Click a picked review again to drop it.':'Three reviews picked. Copy them, or drop one to pick another.'):'Picking paused: you can click \u201cRead more\u201d links now.';\n list.innerHTML='';\n picks.forEach((r,i)=>{const b=el('div','','border-left:4px solid #2a6d8c;padding:4px 8px;margin:6px 0;font-size:13px;color:#333');\n  b.append(el('b',(i+1)+'. '+(r.title||r.text.slice(0,40)+'\u2026')),el('div',r.text.split(/\\s+/).length+' words','color:#666'));\n  const a=el('div');a.append(B('Wider',()=>{const q=r.box.parentElement;if(q&&q!==d.body){r.box=q;r.el=q;r.text=tx(q);refresh()}}),B('Drop',()=>{picks.splice(i,1);refresh()}));b.append(a);list.append(b)});\n}\nfunction move(e){if(!on||panelHas(e.target)){hov.style.display='none';return}cur=pick(e.target);if(!cur){hov.style.display='none';return}const r=cur.el.getBoundingClientRect();Object.assign(hov.style,{display:'block',left:r.left-3+'px',top:r.top-3+'px',width:r.width+6+'px',height:r.height+6+'px'})}\nfunction click(e){if(!on||panelHas(e.target))return;const c=pick(e.target);if(!c)return;e.preventDefault();e.stopPropagation();\n const j=picks.findIndex(r=>r.el===c.el||r.el.contains(c.el)||c.el.contains(r.el));if(j>=0)picks.splice(j,1);else if(picks.length<3)picks.push(c);refresh()}\nfunction close(){d.removeEventListener('mousemove',move,true);d.removeEventListener('click',click,true);hov.remove();p.remove()}\nd.addEventListener('mousemove',move,true);d.addEventListener('click',click,true);\nconst obs=new MutationObserver(()=>{if(!d.getElementById(ID)){d.removeEventListener('mousemove',move,true);d.removeEventListener('click',click,true);hov.remove();obs.disconnect()}});obs.observe(d.body,{childList:true});\nrow.append(cp,tog,B('Close',close));\np.append(el('b','What kind of reviewer are you?'),msg,list,row,el('div','Nothing is collected automatically: the bookmark reads only the reviews you click, on this screen.','font-size:12px;color:#666;margin-top:8px'));\nd.body.append(hov,p);refresh();\n})();";
+const bst=t=>{$('#bst').textContent=t};
+$('#bm').href='javascript:'+encodeURIComponent(BM);
+$('#bm').addEventListener('click',e=>{e.preventDefault();bst('Drag the “My reviews” button to your bookmarks bar; it runs on the site that lists your reviews, not here.')});
+$('#bmc').addEventListener('click',()=>{navigator.clipboard.writeText('javascript:'+encodeURIComponent(BM)).then(()=>bst('Bookmark code copied. Create a bookmark and paste it as the address.'),()=>bst('Copy was blocked by the browser.'))});
+// A paste with several reviews (from the bookmark, or separated by lines of ---) fills the boxes from the one pasted into.
+$('#slots').addEventListener('paste',e=>{const m=e.target.id&&e.target.id.match(/^[rt](\d)$/);if(!m)return;
+ const t=(e.clipboardData||window.clipboardData).getData('text');if(!/^\s*-{3,}\s*$/m.test(t)&&!/^\s*Title\s*:/i.test(t))return;
+ const list=parsePaste(t);if(!list.length)return;e.preventDefault();
+ const start=+m[1];list.slice(0,3-start).forEach((r,j)=>{const i=start+j;while(nSlots<=i)addSlot();$('#t'+i).value=r.title;$('#r'+i).value=r.text;$('#r'+i).dispatchEvent(new Event('input',{bubbles:true}))});
+ if(list.length>3-start)st('Kept the first '+(3-start)+' of '+list.length+' reviews.')});
+const mode=()=>($('input[name=mode]:checked')||{}).value;
+$$('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{$('#prompt').hidden=mode()!=='now'}));
+
+// ---------- Detector ----------
+let DET=null,detTried=false;
+const loadDet=u=>fetch(u).then(x=>x.ok?x.json():Promise.reject());
+const detP=loadDet('../detector-v1.json').catch(()=>loadDet('detector-v1.json')).then(M=>{DET=makeDetector(M,FX)}).catch(()=>{}).finally(()=>{detTried=true});
+function code(r){const d=DET(r.title,r.text),p=d.p,sh={c:p[0],s:p[1],p:p[2]},o=K.slice().sort((x,y)=>sh[y]-sh[x]);const k=K.indexOf(o[0]);
+ const ev=[...d.terms.map(([t,v])=>['“'+t+'”',v[k]]),...d.cues.map(([n,v,z])=>[(PLAIN[n]||[n,''])[z<0?1:0],v[k]])].filter(x=>x[0]&&x[1]>0.04).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]);
+ return {...r,sh,top:o[0],second:o[1],label:sh[o[0]]-sh[o[1]]<0.15?'m':o[0],ev}}
+
+// ---------- Profiles ----------
+const order=sh=>K.slice().sort((a,b)=>sh[b]-sh[a]);
+const domName=sh=>{const o=order(sh);return sh[o[0]]-sh[o[1]]<0.15?{blend:true,a:o[0],b:o[1]}:{blend:false,a:o[0],b:o[1]}};
+const pct=x=>Math.round(x*100);
+function bar(id,sh){$(id).innerHTML=K.map(k=>'<div class="bg-'+k+'" style="width:'+(sh[k]*100)+'%" title="'+V[k].name+': '+pct(sh[k])+'%"></div>').join('')}
+function figs(id,sh){$(id).innerHTML=K.map(k=>'<div class="fig1"><b class="k-'+k+'">'+pct(sh[k])+'%</b><span><span class="dot bg-'+k+'"></span> '+V[k].short+'</span></div>').join('')}
+const dLabel=d=>d.blend?'A blend of '+V[d.a].short.toLowerCase()+' and '+V[d.b].short.toLowerCase():V[d.a].name;
+const PERSON={c:'communal sharer',s:'systemic evaluator',p:'competitive pundit'};
+const OSUM={
+ c:'Your answers fit communal sharing. You see reviews as a consumer collective, held together by kinship and solidarity. You write as an ordinary consumer, treat the pool of reviews as a commons, and review when an experience stands out.',
+ s:'Your answers fit systemic evaluation. You see reviews as a system that runs on objectivity and fairness. You write as a fair evaluator, treat the pool of reviews as a machine that corrects itself as ratings add up, and review out of a sense of duty toward that system.',
+ p:'Your answers fit competitive punditry. You see reviews as an attention economy, run on competition and merit. You write as an authoritative expert, treat the pool of reviews as a marketplace of content, and review for influence and recognition.'};
+const READERS={
+ c:'Readers meet a fellow customer. Your story shows them what using the product is like and how it felt, which helps them picture themselves with it. It tells them less about how the product compares with others.',
+ s:'Readers meet a fair evaluator. Your feature-by-feature report is quick to scan and adds weight to the average score. It tells them less about who the product suits or what it was like to use.',
+ p:'Readers meet an expert. Your verdicts, tips and comparisons help them choose. Your advice carries more weight when readers can see what it rests on.'};
+const TIPS={
+ c:['Say how and when you used the product, so readers can tell whether your experience matches theirs.','Name the feature behind what happened (the handle got hot, the seam split). Brands can act on it, and readers can check it.'],
+ s:['Add a line on how you use the product and for how long, so readers can weigh your ratings against their own needs.','When something surprised you, good or bad, say so. In an even report, a surprise stands out.'],
+ p:['Show what your verdict rests on: the models you compared and how long you used them.','Say who the product does not suit as well as who it suits. Advice with limits is easier to act on.']};
+let RES=null,AI=null;
+
+function run(){
+ const a=answers(),rv=reviews(false),answered=a.filter(x=>x&&x!=='n');
+ const missing=a.map((x,i)=>x?null:i).filter(x=>x!==null);
+ $$('#quiz fieldset').forEach(f=>f.classList.remove('miss'));
+ if(!rv.length&&!answered.length){st('Add a review or answer the questions first.');return}
+ if(missing.length&&missing.length<ITEMS.length){missing.forEach(i=>$('#f'+i).classList.add('miss'));$('#f'+missing[0]).scrollIntoView({block:'center'});st('Answer the questions marked in red, or pick “None of these”. '+missing.length+' left.');return}
+ if(rv.length&&!DET){st(detTried?'The detector could not load here, so your reviews cannot be coded. Your answers still work.':'Loading the detector; try again in a moment.');if(!detTried)return}
+ st('');AI=null;
+ const O=answered.length?Object.fromEntries(K.map(k=>[k,answered.filter(x=>x===k).length/answered.length])):null;
+ const coded=DET?rv.map(code):[];
+ const Vs=coded.length?Object.fromEntries(K.map(k=>[k,coded.reduce((s,r)=>s+r.sh[k],0)/coded.length])):null;
+ RES={O,Vs,coded,a,mode:mode()};render();$('#res').hidden=false;$('#res').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+}
+const st=t=>{$('#st').textContent=t},st2=t=>{$('#st2').textContent=t};
+
+function render(){
+ const {O,Vs,coded,a}=RES,dO=O&&domName(O),dV=Vs&&domName(Vs);
+ $('#headline').textContent=dO?(dO.blend?'You blend '+V[dO.a].short.toLowerCase()+' and '+V[dO.b].short.toLowerCase()+' reviewing':'You review as a '+PERSON[dO.a]):dV?'Your reviews read as '+(dV.blend?'a blend of '+V[dV.a].short.toLowerCase()+' and '+V[dV.b].short.toLowerCase():V[dV.a].name.toLowerCase()):'Your reviewer profile';
+ if(O){bar('#o-strip',O);figs('#o-figs',O);$('#o-dom').textContent=dLabel(dO)}else{$('#o-strip').innerHTML='';$('#o-figs').innerHTML='';$('#o-dom').textContent=RES.a.every(x=>x==='n')?'None of the statements fit you, so there is no lean to show.':'Answer the questions to see this side.'}
+ if(Vs){bar('#v-strip',Vs);figs('#v-figs',Vs);$('#v-dom').textContent=dLabel(dV)}else{$('#v-strip').innerHTML='';$('#v-figs').innerHTML='';$('#v-dom').textContent=RES.coded.length||reviews(false).length?'The detector could not load here.':'Add a review to see this side.'}
+ // match note
+ let m='';
+ const setO=dO?(dO.blend?[dO.a,dO.b]:[dO.a]):[],setV=dV?(dV.blend?[dV.a,dV.b]:[dV.a]):[];
+ const shared=setO.filter(k=>setV.includes(k)),vOnly=setV.filter(k=>!setO.includes(k)),oOnly=setO.filter(k=>!setV.includes(k));
+ const sn=ks=>ks.map(k=>V[k].short.toLowerCase()).join(' and ');
+ if(dO&&dV){
+  if(!shared.length)m='Your answers lean '+sn(setO)+', but your reviews read as '+V[dV.a].name.toLowerCase()+': the voice of a reviewer who '+V[dV.a].tag+'. Readers and brands only see your reviews, so they will take you for '+V[dV.a].who.toLowerCase()+'.';
+  else if(!vOnly.length&&!oOnly.length&&setO.length===1)m='Your answers and your reviews point the same way. Readers will take you for what you take yourself to be: '+V[dO.a].who.toLowerCase()+'.';
+  else if(!vOnly.length&&!oOnly.length)m='Your answers and your reviews show the same blend of '+sn(shared)+'.';
+  else{m='Your answers and your reviews share a '+sn(shared)+' side.';
+   if(vOnly.length)m+=' Your reviews also carry a '+sn(vOnly)+' voice, so some readers will take you for '+V[vOnly[0]].who.toLowerCase()+'.';
+   if(oOnly.length)m+=' Your answers also lean '+sn(oOnly)+', which your reviews do not show.'}
+  if(RES.mode==='now')m+=' Your review was written on request, and such reviews can read more careful than usual ones.';
+ }else if(dO)m='Add one of your reviews to compare how you see reviewing with how your reviews read.';
+ else if(dV)m=RES.a.every(x=>x==='n')?'':'Answer the questions to compare how your reviews read with how you see reviewing.';
+ $('#match').textContent=m;$('#match').hidden=!m;$('#match').style.borderColor=dV?'var(--'+dV.a+')':dO?'var(--'+dO.a+')':'var(--m)';
+ // orientation detail
+ $('#o-sec').hidden=!O;
+ if(O){$('#o-sum').textContent=OSUM[dO.a]+(dO.blend?' Your answers also lean toward '+V[dO.b].name.toLowerCase()+'.':'');
+  $('#o-table').innerHTML=ELN.map((e,el)=>{const xs=ITEMS.map((it,i)=>it.el===el?a[i]:null).filter(x=>x&&x!=='n');const u=[...new Set(xs)];
+   const cell=!u.length?'<span class="cues">no lean</span>':u.map(k=>'<span class="dot bg-'+k+'"></span> '+(el<5?CB[el][1+K.indexOf(k)]+' <span class="cues">('+V[k].short.toLowerCase()+')</span>':V[k].short)).join('<br>');
+   return '<tr><th>'+e+'</th><td>'+cell+'</td></tr>'}).join('')}
+ // reviews
+ $('#v-sec').hidden=!coded.length;
+ $('#v-list').innerHTML=coded.map((r,i)=>{const L=r.label,ai=AI&&AI[i];return '<article class="rev" style="border-left-color:var(--'+(L==='m'?r.top:L)+')"><header><h3>Review '+(i+1)+(r.title?' · '+esc(r.title):'')+'</h3><div class="row">'+
+  '<span class="mini" title="communal '+pct(r.sh.c)+'%, systemic '+pct(r.sh.s)+'%, competitive '+pct(r.sh.p)+'%"><span class="bg-c" style="width:'+r.sh.c*100+'%"></span><span class="bg-s" style="width:'+r.sh.s*100+'%"></span><span class="bg-p" style="width:'+r.sh.p*100+'%"></span></span>'+
+  '<span class="badge bg-'+(L==='m'?'m':L)+'">'+(L==='m'?'Mixed: '+V[r.top].short.toLowerCase()+' + '+V[r.second].short.toLowerCase():V[L].short)+'</span></div></header>'+
+  '<p>'+esc(r.text)+'</p><div class="cues">Communal '+pct(r.sh.c)+'% · systemic '+pct(r.sh.s)+'% · competitive '+pct(r.sh.p)+'%'+(r.ev.length?' · why: '+esc(r.ev.join(', ')):'')+'</div>'+
+  (ai?'<div class="why"><b>Claude:</b> <span class="k-'+ai.label+'">'+V[ai.label].short+'</span>'+(ai.sec&&ai.sec!=='none'&&V[ai.sec]?' + '+V[ai.sec].short.toLowerCase():'')+'. '+esc(ai.why||'')+(ai.conf!=null?' <span class="cues">(confidence '+pct(ai.conf)+'%)</span>':'')+(ai.cues&&ai.cues.length?'<div class="cues">Cues: '+ai.cues.map(c=>'“'+esc(c)+'”').join(' · ')+'</div>':'')+'</div>':'')+'</article>'}).join('');
+ // come across: based on voice when available, else orientation
+ const ks=dV?setV:setO,many=ks.length>1;
+ $('#come-h').textContent=dV?'How your reviews come across':'How reviews like yours come across';
+ const lead=k=>many?'<b class="k-'+k+'">'+V[k].short+' side.</b> ':'';
+ $('#come').innerHTML='<div><h4 style="margin:0 0 4px">To readers</h4>'+ks.map(k=>'<p style="margin:0 0 8px">'+lead(k)+READERS[k]+'</p>').join('')+'</div><div><h4 style="margin:0 0 4px">To brands</h4>'+ks.map(k=>'<p style="margin:0">'+lead(k)+V[k].read+'</p><p class="cues" style="margin:6px 0 10px">The paper’s advice to brands replying to '+(many?'this side':'you')+': '+V[k].reply.charAt(0).toLowerCase()+V[k].reply.slice(1)+'</p>').join('')+'</div>';
+ const t=ks.flatMap(k=>TIPS[k]);if(dO&&dV)oOnly.forEach(k=>t.push('If you want readers to see you as '+V[k].who.toLowerCase()+', write the way that voice reads: '+V[k].signs.charAt(0).toLowerCase()+V[k].signs.slice(1)+'.'));
+ $('#tips').innerHTML='<ul style="grid-column:1/-1;max-width:75ch">'+t.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+ $('#ai').hidden=!coded.length||noAI;
+}
+$('#go').addEventListener('click',run);
+$('#again').addEventListener('click',()=>{$('#quiz').reset();prog();$('#slots').innerHTML='';nSlots=0;addSlot();RES=null;AI=null;$('#res').hidden=true;st2('');window.scrollTo({top:0})});
+
+// ---------- Result card ----------
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function rgb(v){const e=document.createElement('span');e.style.color='var('+v+')';document.body.appendChild(e);const c=getComputedStyle(e).color;e.remove();return c}
+async function drawCard(){
+ try{await document.fonts.ready}catch(e){}
+ const cv=$('#cv'),x=cv.getContext('2d'),W=1200,H=630,{O,Vs}=RES;
+ const col={bg:rgb('--bg'),ink:rgb('--ink'),mut:rgb('--mut'),line:rgb('--line'),c:rgb('--c'),s:rgb('--s'),p:rgb('--p')};
+ x.fillStyle=col.bg;x.fillRect(0,0,W,H);
+ x.fillStyle=col.mut;x.font='500 22px "IBM Plex Sans", sans-serif';x.fillText('WHAT KIND OF REVIEWER AM I?',64,84);
+ x.fillStyle=col.ink;x.font='600 52px Newsreader, Georgia, serif';
+ const hl=$('#headline').textContent.replace(/^You review/,'I review').replace(/^You blend/,'I blend').replace(/^Your reviews/,'My reviews');wrap(x,hl,64,150,W-128,58,2);
+ const rowY=[300,430];
+ [[O,'How I see reviewing'],[Vs,'How my reviews read']].forEach(([sh,lab],j)=>{const y=rowY[j];x.fillStyle=col.mut;x.font='500 22px "IBM Plex Sans", sans-serif';x.fillText(lab,64,y-14);
+  if(!sh){x.fillStyle=col.line;roundRect(x,64,y,W-128,56,10);x.fill();x.fillStyle=col.mut;x.fillText('not measured',84,y+36);return}
+  let px=64;x.save();roundRect(x,64,y,W-128,56,10);x.clip();K.forEach(k=>{const w=(W-128)*sh[k];x.fillStyle=col[k];x.fillRect(px,y,w+1,56);if(w>120){x.fillStyle=col.bg;x.font='600 22px "IBM Plex Sans", sans-serif';x.fillText(V[k].short+' '+pct(sh[k])+'%',px+14,y+36)}px+=w});x.restore()});
+ x.fillStyle=col.mut;x.font='400 19px "IBM Plex Sans", sans-serif';
+ x.fillText('pydolbec.com/reviewer-voice-analyzer/you',64,H-70);
+ x.fillText('de Kerviler, Demangeot and Dolbec (2025), Journal of Consumer Research 51(6)',64,H-42);
+ return cv;
+}
+function roundRect(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+function wrap(x,t,a,b,w,lh,max){const ws=t.split(' ');let line='',n=0;for(let i=0;i<ws.length;i++){const test=line?line+' '+ws[i]:ws[i];if(x.measureText(test).width>w&&line){x.fillText(line,a,b+n*lh);n++;line=ws[i];if(n>=max)return}else line=test}x.fillText(line,a,b+n*lh)}
+let dl=null;
+$('#card').addEventListener('click',async()=>{if(!RES)return;const cv=await drawCard();
+ const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob){st2('Could not draw the card.');return}
+ if(dl){try{await dl.save({filename:'my-reviewer-profile.png',data:blob});st2('Card saved.')}catch(e){st2('Download was not completed.')}return}
+ const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download='my-reviewer-profile.png';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);st2('Card downloaded.')});
+
+// ---------- Deep read with Claude (codebook v4, as in the analyzer) ----------
+const PROMPT=`You code the reviewer voice of online reviews with the framework of de Kerviler, Demangeot and Dolbec (2025), "Why and How Consumers Perform Online Reviewing Differently," Journal of Consumer Research 51(6). Each reviewing orientation shows in a review as a distinct reviewer voice.
+
+## The three orientations
+
+### communal — Communal sharing
+- **Reviewer writes as:** an ordinary consumer sharing with peers; reviewing is a contribution to a commons of fellow consumers.
+- **Genre:** personal account. **Function:** narrative. **Focus:** the reviewer and their lived experience.
+- **Form:** a step-by-step account of what happened (bought it, opened it, used it, what followed).
+- **Typical cues:** past tense; first person (I, we, my); actions by the reviewer and people around them; vivid experiential or emotional language; personal context (who it was for, why they bought it, where they used it); spontaneous, informal tone; enthusiastic punctuation, capitals, superlatives and exaggeration.
+- **Usually prompted by:** an experience that stood out, good or bad.
+
+### systemic — Systemic evaluation
+- **Reviewer writes as:** a fair, interchangeable evaluator feeding a rating system that corrects itself through many inputs.
+- **Genre:** evaluative report. **Function:** expository. **Focus:** the product's features and attributes.
+- **Form:** descriptions, lists and arguments about attributes, often weighing positives against negatives.
+- **Typical cues:** present tense; third person or impersonal statements about the product; sparse or verbless syntax ("Good quality. Fits well. Fair price."); matter-of-fact, even tone; little emotion or self-disclosure; few explicit recommendations to the reader; a short appreciative close ("Well done."). Explicit recommendations to the reader are rare.
+- **Usually prompted by:** a sense of duty to contribute an evaluation.
+
+### competitive — Competitive punditry
+- **Reviewer writes as:** an authority competing for attention and influence.
+- **Genre:** authoritative guide. **Function:** instructive. **Focus:** the reader as a future consumer.
+- **Form:** places the product within its category, selects expert details and tips, gives summary verdicts and exhortations.
+- **Typical cues:** imperatives and second person ("you", "skip", "buy", "trust me"); strategic switching of tenses and persons; expertise markers ("as someone who has tried a dozen", "I've owned every model"); segment targeting ("perfect for beginners", "if you have a small kitchen"); summary verdicts and exhortations ("a must-have"); catchy or punchy title; assertive tone; superlatives, capitals and exaggeration used to drive the guidance home.
+- **Usually prompted by:** wanting influence and recognition.
+
+## Decision rules
+1. Code the voice of the review as a whole: its genre, function and focus. Individual cues are evidence; one "you" does not make a review competitive, and one "I" does not make it communal.
+2. Code the voice, never the sentiment. Positive and negative reviews occur in all three orientations. Ignore the star rating when coding.
+3. Always choose one dominant orientation. If a second orientation is clearly present too, name it as secondary and set \`mixed\` to \`yes\`; otherwise \`secondary\` is \`none\` and \`mixed\` is \`no\`.
+4. Short reviews still get a code. A terse list of attributes is usually systemic; a short personal story is communal; a short instruction to the reader is competitive. Lower the confidence when evidence is thin.
+5. Confidence is your probability (0.0 to 1.0) that the dominant code is right.
+6. \`cues\`: up to three short verbatim fragments (8 words or fewer each) that most informed the code, separated by " | ".
+7. Code each review independently of the others.
+8. **First-person reviews that evaluate product attributes.** Many reviews combine first person and personal details (body measurements, who it is for, where it is used) with judgments about attributes such as fit, material, size or durability. Decide by how the text is organized, not by its pronouns:
+   - **communal** when the review is told as an experience: events in sequence (bought it, opened it, tried it, then…), actions and reactions of the reviewer or others, with attributes coming up as part of what happened.
+   - **systemic** when the review is organized as an assessment: a series of judgments about features, each stated as a property of the product, even when written with "I" or preceded by personal reference data ("I'm 5'2", 153 lbs, for reference"), provided the judgments are stated in an even, matter-of-fact tone. Personal reference data alone do not make a review communal; feelings and reactions do.
+   - If both organizations carry comparable weight, code as dominant the one that structures more of the text, name the other as secondary, and set \`mixed\` to \`yes\`.
+   - Test: set aside only personal reference data (measurements, setup, who the product is for). Keep emotional reactions, expectations, surprise and spontaneous tone: they belong to the account. Code systemic only if what remains states judgments as properties of the product in an even, matter-of-fact tone. If the remaining judgments carry the reviewer's feelings, expectations or surprise ("I loved…", "I was so disappointed…", "I had high hopes…"), code communal.
+
+9. **Shared emphasis cues.** Exclamation marks, capitals, superlatives and exaggeration appear in both communal and competitive reviews. They show engagement, not orientation; never decide between communal and competitive on them. Decide by focus: the reviewer's own experience (communal) versus the reader as a future buyer, addressed with instructions, tips, verdicts or target segments (competitive).
+10. **Recommendations.** A stated recommendation ("I recommend it", "Recommended") does not mark a systemic review. Weigh it with the review's focus and form: a closing "recommend" after a personal story stays communal; advice built around the reader points to competitive; a list of attribute judgments stays systemic.`;
+const NM={communal:'c',systemic:'s',competitive:'p',mixed:'m'};
+const MODEL='claude-sonnet-5-5';
+const key=()=>$('#key').value.trim();
+let sam=null,noAI=false;
+async function ask(p){
+ if(sam){if(typeof sam.json==='function')return await sam.json(p,{modelTier:'default'});const r=await sam(p,{modelTier:'default'});const m=String(r.text||'').match(/\{[\s\S]*\}/);if(!m)throw {code:'invalid_json'};return JSON.parse(m[0])}
+ const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:MODEL,max_tokens:4000,messages:[{role:'user',content:p}]})});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok)throw {code:r.status,msg:d&&d.error&&d.error.message};
+ const t=(d.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');const m=t.match(/\{[\s\S]*\}/);if(!m)throw new Error('no json');return JSON.parse(m[0]);
+}
+async function aiRun(){
+ if(!RES||!RES.coded.length)return;
+ if(!sam&&$('#keybox').hidden){st2('Still connecting to Claude; try again in a moment.');return}
+ if(!sam&&!key()){$('#keybox').open=true;$('#key').focus();st2('Add your Anthropic API key below to run the deep read.');return}
+ $('#ai').disabled=true;st2('Claude is reading your reviews…');
+ try{
+  const batch=RES.coded.map((r,i)=>'['+(i+1)+']'+(r.title?' Title: '+r.title+' |':'')+' '+r.text.slice(0,3000)).join('\n\n');
+  const out=await ask(PROMPT+'\n\nReviews:\n'+batch+'\n\nReturn only JSON: {"reviews":[{"id":<number>,"orientation":"communal|systemic|competitive","secondary":"communal|systemic|competitive|none","confidence":<0-1>,"cues":["verbatim fragment of 8 words or fewer", "up to 3"],"rationale":"30 words or fewer"}]}');
+  const res={};(out.reviews||[]).forEach(x=>{const i=+x.id-1;const l=NM[x.orientation];if(RES.coded[i]&&l&&l!=='m')res[i]={label:l,sec:NM[x.secondary]||'none',conf:typeof x.confidence==='number'?x.confidence:null,cues:Array.isArray(x.cues)?x.cues.slice(0,3).map(String):[],why:String(x.rationale||'')}});
+  AI=res;render();const n=Object.keys(res).length;st2(n?'Claude read '+n+' review'+(n==1?'':'s')+'; its reading appears under each one.':'Claude returned no reading; try again.');
+ }catch(e){if(e&&['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(e.code)){st2('Claude is not available for this account here.');noAI=true;$('#ai').hidden=true}else st2(e&&e.code==='rate_limited'?(e.reason==='usage_limit'?'You have reached your Claude usage limit; try again later.':'Claude is busy; try again in a minute.'):e&&e.code==='session_expired'?'Sign in to Claude again, then retry.':e&&e.code==='refused'?'Claude declined to read these reviews.':e&&e.code===429?'Rate limit reached; try again in a minute.':e&&(e.code===401||e.code===403)?'The API key was rejected.':e&&e.code?'Anthropic API error '+e.code+(e.msg?': '+e.msg:'')+'.':'Claude’s reading failed; the detector results are unchanged.')}
+ $('#ai').disabled=false;
+}
+try{const k=localStorage.getItem('rvaKey');if(k){$('#key').value=k;$('#keep').checked=true}}catch(e){}
+const saveKey=()=>{try{$('#keep').checked&&key()?localStorage.setItem('rvaKey',key()):localStorage.removeItem('rvaKey')}catch(e){}};
+$('#key').addEventListener('change',saveKey);$('#keep').addEventListener('change',saveKey);
+$('#ai').addEventListener('click',aiRun);
+const noClaude=()=>{if(!sam){$('#keybox').hidden=false;$('#ai').textContent='Deep read with Claude (API key)'}};
+if(window.claude&&claude.use){
+ claude.use('sample').then(s=>{if(s){sam=s;$('#ai').textContent='Deep read with your Claude account'}else noClaude()}).catch(noClaude);
+ claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
+}else noClaude();
+}
+</script>
+</body></html>

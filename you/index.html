@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- What kind of reviewer are you? Self-assessment page, v1 (2026-11-29). Shares detector code (features-v2, detector v1) with the Reviewer Voice Analyzer v8. -->
+<!-- What kind of reviewer are you? Self-assessment page, v2 (2026-11-29): adds the “My reviews” bookmark. Shares detector code (features-v2, detector v1) with the Reviewer Voice Analyzer v8. -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>What kind of reviewer are you?</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -73,6 +73,9 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;v
 .cols ul{padding-left:1.1em;margin:6px 0 0}.cols li{margin-bottom:8px}
 details{border-top:1px solid var(--line);padding-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .res-actions{margin-top:26px}
+.steps{max-width:80ch;padding-left:1.3em;margin:10px 0}.steps li{margin-bottom:12px}
+a.btn{font:500 15px/1 inherit;font-family:inherit;min-height:44px;padding:0 16px;border-radius:8px;display:inline-flex;align-items:center;text-decoration:none;margin:4px 6px 4px 4px;cursor:grab;background:var(--s);border:1px solid var(--s);color:#fff}
+a.btn:focus-visible{outline:3px solid var(--s);outline-offset:2px}
 canvas{display:none}
 @media(max-width:860px){.voices,.two,.cols{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.figs{gap:6px}.fig1 b{font-size:28px}table{font-size:13px}.seg{display:flex}.seg label{flex:1;justify-content:center;padding:0 8px;text-align:center;line-height:1.2}}
@@ -97,6 +100,16 @@ canvas{display:none}
 <div id="slots"></div>
 <div class="row"><button type="button" id="add">Add another review</button><span class="hint" id="addhint" style="margin:0"></span></div>
 <p class="hint">Paste the title too, if your review had one. Reviews under 20 words give only a rough reading. The detector reads English only.</p>
+<details id="bmbox" style="margin-top:18px"><summary>Copy your reviews from Amazon, Google Maps, Tripadvisor or another site</summary>
+<ol class="steps">
+ <li><b>Install once.</b> Drag this button to your bookmarks bar: <a class="btn pri" id="bm" href="#">My reviews</a> <button type="button" id="bmc">Copy bookmark code</button><span class="hint" style="display:block">If dragging does not work, copy the code and create a bookmark whose address is that code. Works in desktop browsers.</span></li>
+ <li><b>Open the page that lists your reviews,</b> signed in: for example your public profile on Amazon or Tripadvisor, or your contributions in Google Maps. Click “Read more” on any shortened review so its full text shows.</li>
+ <li><b>Click the bookmark, then click up to three of your reviews.</b> A frame shows what the next click will pick. If a pick catches only part of a review, use <i>Wider</i> in the panel. To click a site’s own links, use <i>Pause picking</i>.</li>
+ <li><b>Copy and paste.</b> Click <i>Copy</i> in the panel, come back here and paste into Review 1. The reviews are split into the review boxes, with their titles.</li>
+</ol>
+<p class="hint">The bookmark reads only the reviews you click, in your own browser, and sends them nowhere. It finds review titles on Amazon; elsewhere, type the title if you want it read.</p>
+<p class="status" id="bst" role="status"></p>
+</details>
 </div></section>
 
 <section class="band" style="background:var(--panel)"><div class="wrap">
@@ -310,6 +323,32 @@ $('#slots').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');i
 $('#add').addEventListener('click',()=>{addSlot();$('#r'+(nSlots-1)).focus()});
 addSlot();
 function reviews(all){const o=[];for(let i=0;i<nSlots;i++){const t=($('#t'+i).value||'').trim(),x=($('#r'+i).value||'').trim();if(all||x.split(/\s+/).filter(Boolean).length>=5)o.push({title:t,text:x})}return o}
+// ---------- Bookmark: pick your own reviews on a review site ----------
+function parseBlock(b){
+  let s=b.trim(),rating=null,title='';
+  let m=s.match(/^\[(\d(?:\.\d)?)\]\s*/)||s.match(/^(?:rating|stars?)\s*[:=]\s*(\d(?:\.\d)?)\s*\n?/i)||s.match(/^(\d(?:\.\d)?)\s*(?:★|stars?|\/5)\s*/i);
+  if(m){rating=+m[1];s=s.slice(m[0].length)}
+  m=s.match(/^title\s*:\s*(.+)\n/i);if(m){title=m[1].trim();s=s.slice(m[0].length)}
+  return {rating,title,text:s.trim()};
+}
+function parsePaste(t){
+  let product=null;const pm=t.match(/^\s*Product:\s*(.+)\n(\s*-{3,}\s*\n)?/i);
+  if(pm){product=pm[1].trim();t=t.slice(pm[0].length)}
+  parsePaste.product=product;
+  const parts=/^\s*-{3,}\s*$/m.test(t)?t.split(/^\s*-{3,}\s*$/m):t.split(/\n\s*\n/);
+  return parts.map(parseBlock).filter(r=>r.text.length>3);
+}
+const BM="(()=>{\nconst d=document,W=window,ID='rvyou-p';\nif(d.getElementById(ID)){d.getElementById(ID).remove();return}\nconst words=t=>(t.match(/[A-Za-z\u00c0-\u024f']+/g)||[]).length;\nconst clean=t=>String(t||'').replace(/\u00a0/g,' ').replace(/[ \\t]+\\n/g,'\\n').replace(/\\n{3,}/g,'\\n\\n').replace(/\\s*(Read more|See more|Show more|Lire la suite)\\s*$/i,'').replace(/\\n\\s*(More|Plus)\\s*$/i,'').trim();\nconst tx=e=>e?clean(e.innerText):'';\nconst panelHas=e=>e&&e.closest&&e.closest('#'+ID);\n// Known markup first (Amazon review cards), then the smallest block around the pointer with enough text.\nfunction pick(t){\n if(!t||t.nodeType!==1||panelHas(t))return null;\n const az=t.closest('[data-hook=\"review\"],[id^=\"customer_review\"]');\n if(az){const b=az.querySelector('[data-hook=\"review-body\"]');const tt=az.querySelector('[data-hook=\"review-title\"]');let title='';\n  if(tt){const sp=[...tt.querySelectorAll('span')].filter(s=>!s.closest('.a-icon-alt')&&!s.classList.contains('a-icon-alt')&&tx(s));title=tx(sp.length?sp[sp.length-1]:tt)}\n  if(b&&tx(b))return {el:az,box:b,title,text:tx(b)}}\n let e=t;while(e&&e!==d.body&&words(tx(e))<12)e=e.parentElement;\n if(!e||e===d.body||words(tx(e))>1500)return null;\n return {el:e,box:e,title:'',text:tx(e)};\n}\nconst picks=[];let on=true,cur=null;\nconst hov=d.createElement('div');hov.style.cssText='position:fixed;z-index:2147483646;pointer-events:none;border:3px solid #2a6d8c;background:rgba(42,109,140,.08);border-radius:6px;display:none';\nconst p=d.createElement('div');p.id=ID;\np.style.cssText='position:fixed;z-index:2147483647;top:16px;right:16px;background:#fff;color:#111;border:2px solid #2a6d8c;border-radius:10px;padding:14px 16px;font:14px/1.45 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25);width:330px;max-height:90vh;overflow:auto;text-align:left';\nconst el=(t,c,s)=>{const x=d.createElement(t);if(c)x.textContent=c;if(s)x.style.cssText=s;return x};\nconst B=(t,f,pri)=>{const x=el('button',t,'margin:0 6px 6px 0;padding:7px 11px;border-radius:6px;cursor:pointer;font:inherit;border:1px solid #2a6d8c;'+(pri?'background:#2a6d8c;color:#fff':'background:#fff;color:#2a6d8c'));x.type='button';x.onclick=f;return x};\nconst msg=el('div','','margin:6px 0 10px'),list=el('div'),row=el('div','','margin-top:6px');\nconst out=()=>picks.map(r=>(r.title?'Title: '+r.title+'\\n':'')+r.text.slice(0,6000)).join('\\n---\\n');\nconst cp=B('',()=>{const o=out(),done=()=>{cp.textContent='Copied: paste into Review 1'};const fb=()=>{const t=d.createElement('textarea');t.value=o;d.body.appendChild(t);t.select();try{d.execCommand('copy');done()}catch(e){cp.textContent='Copy blocked'}t.remove()};navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(o).then(done,fb):fb()},1);\nconst tog=B('',()=>{on=!on;hov.style.display='none';refresh()});\nfunction refresh(){\n cp.textContent='Copy '+picks.length+' review'+(picks.length==1?'':'s');cp.disabled=!picks.length;cp.style.opacity=picks.length?1:.5;\n tog.textContent=on?'Pause picking':'Resume picking';\n msg.textContent=on?(picks.length<3?'Click one of your reviews. Click a picked review again to drop it.':'Three reviews picked. Copy them, or drop one to pick another.'):'Picking paused: you can click \u201cRead more\u201d links now.';\n list.innerHTML='';\n picks.forEach((r,i)=>{const b=el('div','','border-left:4px solid #2a6d8c;padding:4px 8px;margin:6px 0;font-size:13px;color:#333');\n  b.append(el('b',(i+1)+'. '+(r.title||r.text.slice(0,40)+'\u2026')),el('div',r.text.split(/\\s+/).length+' words','color:#666'));\n  const a=el('div');a.append(B('Wider',()=>{const q=r.box.parentElement;if(q&&q!==d.body){r.box=q;r.el=q;r.text=tx(q);refresh()}}),B('Drop',()=>{picks.splice(i,1);refresh()}));b.append(a);list.append(b)});\n}\nfunction move(e){if(!on||panelHas(e.target)){hov.style.display='none';return}cur=pick(e.target);if(!cur){hov.style.display='none';return}const r=cur.el.getBoundingClientRect();Object.assign(hov.style,{display:'block',left:r.left-3+'px',top:r.top-3+'px',width:r.width+6+'px',height:r.height+6+'px'})}\nfunction click(e){if(!on||panelHas(e.target))return;const c=pick(e.target);if(!c)return;e.preventDefault();e.stopPropagation();\n const j=picks.findIndex(r=>r.el===c.el||r.el.contains(c.el)||c.el.contains(r.el));if(j>=0)picks.splice(j,1);else if(picks.length<3)picks.push(c);refresh()}\nfunction close(){d.removeEventListener('mousemove',move,true);d.removeEventListener('click',click,true);hov.remove();p.remove()}\nd.addEventListener('mousemove',move,true);d.addEventListener('click',click,true);\nconst obs=new MutationObserver(()=>{if(!d.getElementById(ID)){d.removeEventListener('mousemove',move,true);d.removeEventListener('click',click,true);hov.remove();obs.disconnect()}});obs.observe(d.body,{childList:true});\nrow.append(cp,tog,B('Close',close));\np.append(el('b','What kind of reviewer are you?'),msg,list,row,el('div','Nothing is collected automatically: the bookmark reads only the reviews you click, on this screen.','font-size:12px;color:#666;margin-top:8px'));\nd.body.append(hov,p);refresh();\n})();";
+const bst=t=>{$('#bst').textContent=t};
+$('#bm').href='javascript:'+encodeURIComponent(BM);
+$('#bm').addEventListener('click',e=>{e.preventDefault();bst('Drag the “My reviews” button to your bookmarks bar; it runs on the site that lists your reviews, not here.')});
+$('#bmc').addEventListener('click',()=>{navigator.clipboard.writeText('javascript:'+encodeURIComponent(BM)).then(()=>bst('Bookmark code copied. Create a bookmark and paste it as the address.'),()=>bst('Copy was blocked by the browser.'))});
+// A paste with several reviews (from the bookmark, or separated by lines of ---) fills the boxes from the one pasted into.
+$('#slots').addEventListener('paste',e=>{const m=e.target.id&&e.target.id.match(/^[rt](\d)$/);if(!m)return;
+ const t=(e.clipboardData||window.clipboardData).getData('text');if(!/^\s*-{3,}\s*$/m.test(t)&&!/^\s*Title\s*:/i.test(t))return;
+ const list=parsePaste(t);if(!list.length)return;e.preventDefault();
+ const start=+m[1];list.slice(0,3-start).forEach((r,j)=>{const i=start+j;while(nSlots<=i)addSlot();$('#t'+i).value=r.title;$('#r'+i).value=r.text;$('#r'+i).dispatchEvent(new Event('input',{bubbles:true}))});
+ if(list.length>3-start)st('Kept the first '+(3-start)+' of '+list.length+' reviews.')});
 const mode=()=>($('input[name=mode]:checked')||{}).value;
 $$('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{$('#prompt').hidden=mode()!=='now'}));
 
